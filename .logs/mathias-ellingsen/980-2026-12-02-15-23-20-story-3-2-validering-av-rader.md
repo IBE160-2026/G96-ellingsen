@@ -33,8 +33,7 @@ Mathias ba om å bygge Story 3.2 med `bmad-build`. Tegnsettregelen fra Epic 2-re
   - Alle står i Review Triage Log i speccen.
 - R2: hver mutasjon er dokumentert i Implementation Notes i speccen.
 - R3: hele testpakka ble kjørt i PowerShell med `Remove-Item Env:PYTHONIOENCODING` først. Resultat: 127 passed.
-- Speccen er `done`. Storyen står på `review` i sprint-status.
+- Speccen er `done`. Mathias kjørte testene selv (127 passed), og storyen er satt til `done` i sprint-status. Innførselen i `docs/ki-logg.md` forklarer hvordan sorteringen av feilene ble løst etter R2. Koden ligger i `5fc267a`.
 
 ### Åpne punkter
-- Gå gjennom Story 3.2 (står på `review`), sett den til `done` i sprint-status og legg til en innførsel i `docs/ki-logg.md`.
 - Regexene i AD-15 godtar `antall` med vilkårlig mange sifre og året `0000`. Store tall kan flyte over når de lagres i SQLite (står i `deferred-work.md`). Det må avgjøres i 3.3 eller 3.4, eller gjennom `bmad-correct-course`.
