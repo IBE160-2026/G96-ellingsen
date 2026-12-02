@@ -42,3 +42,21 @@ Bygge Story 2.2 med `bmad-build`. Samme generator skal lage et kontrollprodukt u
 - Testkjøringer fra Claude Code må ha `PYTHONIOENCODING` fjernet (`Remove-Item Env:PYTHONIOENCODING`) for å speile brukerens PowerShell. Vurder om dette skal inn i R3 i `AGENTS.md`.
 - Utsatt: `testdata/generator.py` skriver feilmeldinger i ANSI-tegnsett når stderr sendes til en fil (`deferred-work.md`).
 - Story 2.2 står fortsatt på `review` i sprint-status. Punktet finnes allerede i `issues.md`.
+
+## 2026-12-02 kl. 14:52 — Mathias Ellingsen
+
+### Oppgave
+Brukeren kjørte testene selv og fikk 72 passed. Deretter ba brukeren om fire ting: utvide R3 med at `PYTHONIOENCODING` fjernes, sette Story 2.2 til `done`, skrive innførselen i `docs/ki-logg.md`, og committe og pushe hele Story 2.2.
+
+### Plan
+- R3 i `AGENTS.md`, sprint-status, ki-logg og så commit av hele storyen.
+
+### Resultat
+- R3 i `AGENTS.md` sier nå at `PYTHONIOENCODING` skal fjernes med `Remove-Item Env:PYTHONIOENCODING` før testene kjøres fra Claude Code.
+- `2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid: done` i `sprint-status.yaml`.
+- Ny innførsel i `docs/ki-logg.md` med de tre røde testene brukeren fant, årsaken, rettingen og R3-regelen.
+- Storyen ligger i `b4c3899`.
+- To punkter i `issues.md` er lukket: Story 2.2 til `done` med ki-logg, og R3-utvidelsen.
+
+### Åpne punkter
+- Utsatt: `testdata/generator.py` skriver feilmeldinger i ANSI-tegnsett når stderr går til fil (står allerede i `issues.md` og `deferred-work.md`).
