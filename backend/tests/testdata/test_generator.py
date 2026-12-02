@@ -1,4 +1,5 @@
-"""Story 2.1: generatoren for syntetisk salgshistorikk med fasit (FR-23, FR-24, F9).
+"""Story 2.1 og 2.2: generatoren for syntetisk salgshistorikk med fasit,
+kontrollproduktet uten støy og det store datasettet (FR-23, FR-24, F9, NFR-7, NFR-9).
 
 Forventningene er egne konstanter her, ikke verdier importert fra generatoren (R2).
 """
@@ -18,6 +19,8 @@ TESTDATA = ROT / "testdata"
 GENERATOR = TESTDATA / "generator.py"
 CSV = "syntetisk.csv"
 FASIT = "fasit.json"
+UTEN_STOY = "uten_stoy.csv"
+GENERERTE = (CSV, FASIT, UTEN_STOY)
 
 OVERSKRIFT = "produkt_id,maaned,antall"
 SISTE_MAANED = "2026-10"
@@ -29,7 +32,7 @@ MIN_FLATE_MED_MYE_STOEY = 2
 GRENSE_MYE_STOEY = 0.25
 MIN_MED_SESONG = 3
 GRENSE_SESONGSPENN = 0.4  # max − min i sesongprofilen
-FASIT_TOPPNIVAA = {"seed", "siste_maaned", "produkter"}
+FASIT_TOPPNIVAA = {"seed", "siste_maaned", "produkter", "uten_stoy"}
 FASITFELT = {
     "foerste_maaned",
     "antall_maaneder",
@@ -42,6 +45,16 @@ TILLATTE_TREDJEPART = {"numpy"}
 FORBUDTE = ("prognos", "backend")
 MAANED = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 PRODUKT_ID = re.compile(r"^P-\d{3}$")
+
+# Story 2.2
+KONTROLL_ID = "P-125"
+HORISONT_MAANEDER = ["2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04"]
+MIN_NIVAA = 20
+STORT_PRODUKTER = 200
+STORT_MAANEDER = 36
+FOERSTE_PRODUKTNUMMER = 101
+KONTROLL_NIVAA = (40.0, 120.0)
+KONTROLL_TREND = (0.3, 2.0)
 
 
 def kjoer_generator(*argumenter: str) -> None:
@@ -57,8 +70,8 @@ def generert(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return mappe
 
 
-def les_rader(mappe: Path) -> list[tuple[str, str, int]]:
-    tekst = (mappe / CSV).read_bytes().decode("utf-8")
+def les_rader(mappe: Path, navn: str = CSV) -> list[tuple[str, str, int]]:
+    tekst = (mappe / navn).read_bytes().decode("utf-8")
     linjer = tekst.split("\n")
     assert linjer[0] == OVERSKRIFT
     assert linjer[-1] == ""
@@ -92,12 +105,12 @@ def test_samme_seed_gir_byte_identiske_filer(tmp_path: Path) -> None:
     a, b = tmp_path / "a", tmp_path / "b"
     kjoer_generator("--seed", "42", "--mappe", str(a))
     kjoer_generator("--mappe", str(b))
-    for navn in (CSV, FASIT):
+    for navn in GENERERTE:
         assert (a / navn).read_bytes() == (b / navn).read_bytes()
 
 
 def test_innsjekkede_filer_er_lik_ny_generering(generert: Path) -> None:
-    for navn in (CSV, FASIT):
+    for navn in GENERERTE:
         assert (TESTDATA / navn).read_bytes() == (generert / navn).read_bytes()
 
 
@@ -113,22 +126,23 @@ def test_uten_argumenter_skrives_filene_ved_siden_av_generatoren(
     kopi = tmp_path / "generator.py"
     kopi.write_bytes(GENERATOR.read_bytes())
     subprocess.run([sys.executable, str(kopi)], check=True, cwd=ROT)
-    for navn in (CSV, FASIT):
+    for navn in GENERERTE:
         assert (tmp_path / navn).read_bytes() == (generert / navn).read_bytes()
 
 
 def test_mappa_lages_hvis_den_mangler(tmp_path: Path) -> None:
     mappe = tmp_path / "ny" / "sti"
     kjoer_generator("--mappe", str(mappe))
-    assert (mappe / CSV).is_file()
-    assert (mappe / FASIT).is_file()
+    for navn in GENERERTE:
+        assert (mappe / navn).is_file()
 
 
 # --- CSV-format ---
 
 
-def test_csv_bytes_er_utf8_uten_bom_med_lf(generert: Path) -> None:
-    data = (generert / CSV).read_bytes()
+@pytest.mark.parametrize("navn", [CSV, UTEN_STOY])
+def test_csv_bytes_er_utf8_uten_bom_med_lf(generert: Path, navn: str) -> None:
+    data = (generert / navn).read_bytes()
     assert not data.startswith(b"\xef\xbb\xbf")
     assert b"\r" not in data
     assert data.endswith(b"\n")
@@ -320,3 +334,182 @@ def test_sjekken_fanger_ulovlige_importer() -> None:
         ".",
         "pandas",
     ]
+
+
+# --- Story 2.2: kontrollprodukt uten støy ---
+
+
+def modell(p: dict, maaned: str) -> float:
+    """(nivaa + trend·t) · sesongprofil[kalendermåned], regnet fra fasiten."""
+    t = maaned_indeks(maaned) - maaned_indeks(p["foerste_maaned"])
+    kalendermaaned = int(maaned.split("-")[1]) - 1  # 0 = januar
+    return (p["nivaa"] + p["trend"] * t) * p["sesongprofil"][kalendermaaned]
+
+
+def kontroll(mappe: Path) -> dict:
+    return les_fasit(mappe)["uten_stoy"][KONTROLL_ID]
+
+
+def test_uten_stoy_csv_har_ett_produkt_med_36_maaneder(generert: Path) -> None:
+    rader = les_rader(generert, UTEN_STOY)
+    noekler = [(p, m) for p, m, _ in rader]
+    assert noekler == sorted(noekler)
+    assert {p for p, _, _ in rader} == {KONTROLL_ID}
+    maaneder = serier(rader)[KONTROLL_ID]
+    assert len(maaneder) == LANG_LENGDE
+    assert maaneder[-1] == SISTE_MAANED
+    indekser = [maaned_indeks(m) for m in maaneder]
+    assert indekser == list(range(indekser[0], indekser[0] + LANG_LENGDE))
+    for _, maaned, antall in rader:
+        assert MAANED.match(maaned)
+        assert antall >= MIN_NIVAA, maaned
+
+
+def test_uten_stoy_csv_er_modellen_avrundet_til_heltall(generert: Path) -> None:
+    p = kontroll(generert)
+    for _, maaned, antall in les_rader(generert, UTEN_STOY):
+        assert antall == round(modell(p, maaned)), maaned
+
+
+def test_kontrollproduktet_i_fasiten(generert: Path) -> None:
+    fasit = les_fasit(generert)
+    assert set(fasit["uten_stoy"]) == {KONTROLL_ID}
+    assert KONTROLL_ID not in fasit["produkter"]
+    p = fasit["uten_stoy"][KONTROLL_ID]
+    assert set(p) == FASITFELT | {"forventet"}
+    assert p["stoeynivaa"] == 0.0
+    assert p["trend"] != 0
+    assert KONTROLL_NIVAA[0] <= p["nivaa"] <= KONTROLL_NIVAA[1]
+    assert KONTROLL_TREND[0] <= p["trend"] <= KONTROLL_TREND[1]
+    assert max(p["sesongprofil"]) - min(p["sesongprofil"]) > 0
+    assert p["antall_maaneder"] == LANG_LENGDE
+    assert p["foerste_maaned"] == serier(les_rader(generert, UTEN_STOY))[KONTROLL_ID][0]
+
+
+def test_forventet_har_de_6_maanedene_etter_siste(generert: Path) -> None:
+    p = kontroll(generert)
+    assert list(p["forventet"]) == HORISONT_MAANEDER
+    for maaned, verdi in p["forventet"].items():
+        assert isinstance(verdi, float), maaned
+        assert verdi == round(modell(p, maaned), 4), maaned
+        assert verdi >= MIN_NIVAA, maaned
+
+
+# --- Story 2.2: stort datasett (NFR-7) ---
+
+
+@pytest.mark.parametrize(
+    ("produkter", "maaneder"), [(STORT_PRODUKTER, STORT_MAANEDER), (3, 5)]
+)
+def test_stort_datasett(tmp_path: Path, produkter: int, maaneder: int) -> None:
+    ut = tmp_path / "ny" / "stort.csv"
+    kjoer_generator(
+        "--produkter", str(produkter), "--maaneder", str(maaneder), "--ut", str(ut)
+    )
+    assert [f.name for f in tmp_path.iterdir()] == ["ny"]
+    assert [f.name for f in ut.parent.iterdir()] == ["stort.csv"]
+
+    data = ut.read_bytes()
+    assert not data.startswith(b"\xef\xbb\xbf")
+    assert b"\r" not in data
+    rader = les_rader(ut.parent, ut.name)
+    assert len(rader) == produkter * maaneder
+    noekler = [(p, m) for p, m, _ in rader]
+    assert noekler == sorted(noekler)
+    assert len(set(noekler)) == len(noekler)
+    for produkt_id, maaned, antall in rader:
+        assert PRODUKT_ID.match(produkt_id)
+        assert MAANED.match(maaned)
+        assert antall >= 0
+
+    produktserier = serier(rader)
+    assert set(produktserier) == {f"P-{FOERSTE_PRODUKTNUMMER + i}" for i in range(produkter)}
+    for produkt_id, mnd in produktserier.items():
+        assert len(mnd) == maaneder, produkt_id
+        assert mnd[-1] == SISTE_MAANED, produkt_id
+        indekser = [maaned_indeks(m) for m in mnd]
+        assert indekser == list(range(indekser[0], indekser[0] + maaneder)), produkt_id
+
+
+def test_stort_datasett_har_standardstoerrelse(tmp_path: Path) -> None:
+    ut = tmp_path / "stort.csv"
+    kjoer_generator("--ut", str(ut))
+    assert len(les_rader(tmp_path, ut.name)) == STORT_PRODUKTER * STORT_MAANEDER
+
+
+def test_stort_datasett_foelger_seed_og_de_lange_produktene(tmp_path: Path) -> None:
+    """Med seed 42 og 20 × 36 er trekkene de samme som for P-101–P-120 i
+    syntetisk.csv. Da har de også støy og kategoriene i samme rekkefølge."""
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    kjoer_generator("--seed", "42", "--produkter", str(ANTALL_LANGE), "--maaneder", str(LANG_LENGDE), "--ut", str(a))
+    kjoer_generator("--seed", "7", "--produkter", str(ANTALL_LANGE), "--maaneder", str(LANG_LENGDE), "--ut", str(b))
+    lange_ids = {f"P-{FOERSTE_PRODUKTNUMMER + i}" for i in range(ANTALL_LANGE)}
+    innsjekket = [r for r in les_rader(TESTDATA) if r[0] in lange_ids]
+    assert len(innsjekket) == ANTALL_LANGE * LANG_LENGDE
+    assert les_rader(tmp_path, a.name) == innsjekket
+    assert a.read_bytes() != b.read_bytes()
+
+
+@pytest.mark.parametrize(
+    ("argumenter", "melding"),
+    [
+        (["--produkter", "5"], "krever --ut"),
+        (["--maaneder", "5"], "krever --ut"),
+        (["--ut", "{tmp}/stort.csv", "--mappe", "{tmp}/mappe"], "kan ikke brukes sammen med --ut"),
+        (["--produkter", "0", "--ut", "{tmp}/stort.csv"], "minst 1"),
+        (["--maaneder", "0", "--ut", "{tmp}/stort.csv"], "minst 1"),
+        (["--produkter", "-1", "--ut", "{tmp}/stort.csv"], "minst 1"),
+    ],
+)
+def test_ugyldige_valg_gir_exit_2_uten_filer(
+    tmp_path: Path, argumenter: list[str], melding: str
+) -> None:
+    """Kjører en kopi av generatoren, så standardmappa også er tmp_path.
+
+    `-X utf8` får generatoren til å skrive stderr i UTF-8, som testen dekoder med.
+    Uten flagget skriver Python til en pipe med Windows' ANSI-tegnsett (f.eks.
+    cp1252), og «må» i meldingen kan ikke dekodes.
+    """
+    kopi = tmp_path / "generator.py"
+    kopi.write_bytes(GENERATOR.read_bytes())
+    resultat = subprocess.run(
+        [
+            sys.executable,
+            "-X",
+            "utf8",
+            str(kopi),
+            *(a.format(tmp=tmp_path) for a in argumenter),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert resultat.returncode == 2
+    assert resultat.stderr is not None, "stderr fra generatoren kunne ikke dekodes som UTF-8"
+    assert melding in resultat.stderr
+    assert [f.name for f in tmp_path.iterdir()] == ["generator.py"]
+
+
+# --- Story 2.2: Git endrer ikke bytes i testdata (NFR-9) ---
+
+
+def test_gitattributes_har_regler_for_testdata() -> None:
+    linjer = [
+        " ".join(linje.split())
+        for linje in (ROT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    ]
+    for regel in ("* text=auto eol=lf", "testdata/*.csv -text", "testdata/*.json -text"):
+        assert regel in linjer
+
+
+@pytest.mark.parametrize("navn", [CSV, FASIT, UTEN_STOY])
+def test_git_konverterer_ikke_testdata(navn: str) -> None:
+    resultat = subprocess.run(
+        ["git", "check-attr", "text", f"testdata/{navn}"],
+        cwd=ROT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert resultat.stdout.strip() == f"testdata/{navn}: text: unset"

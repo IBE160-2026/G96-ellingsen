@@ -2,6 +2,11 @@
 # og core.autocrlf-innstilling.
 * text=auto eol=lf
 
+# Testdata sammenlignes byte for byte med ny generering (NFR-9), så Git skal
+# aldri endre linjeskift i dem.
+testdata/*.csv  -text
+testdata/*.json -text
+
 # Binærfiler skal aldri konverteres.
 *.png    binary
 *.jpg    binary

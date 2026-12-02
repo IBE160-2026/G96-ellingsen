@@ -387,3 +387,37 @@ Hele triagen står i spesifikasjonen.
 **Kilder:**
 - [teknisk.md: Spike på nytt mot det syntetiske datasettet](research/teknisk.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/995-2026-11-14-20-11-22-backtest-spike.md](../.logs/mathias-ellingsen/995-2026-11-14-20-11-22-backtest-spike.md)
+
+## 2026-12-02 — Story 2.2: Støyfritt kontrollprodukt og stort datasett for svartid
+
+**Økt:** Bygget Story 2.2 med `/bmad-build` (Claude Code) 2026-11-18, med speccen, implementasjonen og tre uavhengige reviewere. Speccen ble satt til `done`. Da jeg kjørte `uv run pytest` i PowerShell selv, fikk jeg 3 røde tester. Rettingen ble gjort med `/bmad-build` 2026-12-02.
+
+**Hva KI-en gjorde:**
+- Utvidet `testdata/generator.py`:
+  - Kontrollproduktet `P-125` har ingen støy og 36 måneder. `testdata/uten_stoy.csv` er ny.
+  - `fasit.json` har 6 forventede horisontverdier (2026-11 til 2027-04) under `uten_stoy`.
+  - De nye valgene `--produkter`, `--maaneder` og `--ut` lager et stort datasett, med 200 × 36 som standard.
+- `syntetisk.csv` er byte-identisk med før.
+- `.gitattributes` har fått `-text` for `testdata/*.csv` og `testdata/*.json`, så Git ikke endrer bytes på Windows (NFR-9).
+- Testene er utvidet, og hver ny test er sett rød (R2). Reviewen ga 17 funn. 4 ble rettet og 13 avvist.
+
+**Hva jeg fant ved egen kontroll:** Speccen var satt til `done` med tre røde tester i `test_ugyldige_valg_gir_exit_2_uten_filer`, tilfellene med «minst 1» (`TypeError: argument of type 'NoneType' is not iterable`).
+- **Årsak:** Når stderr er en pipe, skriver generatoren «må være minst 1» med Windows' ANSI-tegnsett (cp1252). Testen dekoder som UTF-8, så dekodingen feiler og `stderr` blir `None`.
+- **Hvorfor KI-en ikke så det:** Skallet i Claude Code arver `PYTHONIOENCODING=utf-8`. Der skriver generatoren UTF-8, og alle testene var grønne. R3 ble fulgt på papiret, men i et skall som ikke er likt mitt.
+- **Retting:**
+  - Testen starter generatoren med `python -X utf8`, og en ny påstand sier tydelig fra hvis stderr ikke kan dekodes.
+  - Tilfellene og påstandene er uendret.
+  - Begge endringene er sett røde.
+  - 72 tester er grønne i PowerShell, både i Claudes skall uten variabelen og i mitt eget.
+- **Ny regel:** R3 i `AGENTS.md` sier nå at `PYTHONIOENCODING` skal fjernes før testene kjøres fra Claude Code.
+
+**Valg jeg tok:**
+- Rettingen er i testen og ikke i generatoren.
+- Generatoren skriver fortsatt ANSI når stderr sendes til en fil. Det er utsatt i `deferred-work.md`, fordi ingen story har bestilt det (R1).
+
+**Åpne punkter:** Ingen for storyen. Det utsatte punktet står i `deferred-work.md`.
+
+**Kilder:**
+- [Spesifikasjon for Story 2.2](../_bmad-output/implementation-artifacts/spec-2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid.md)
+- [Spesifikasjon for rettingen](../_bmad-output/implementation-artifacts/spec-2-2-utf8-dekoding-av-stderr-i-generatortesten.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/983-2026-11-18-14-45-52-story-2-2-kontrollprodukt-og-stort-datasett.md](../.logs/mathias-ellingsen/983-2026-11-18-14-45-52-story-2-2-kontrollprodukt-og-stort-datasett.md)
