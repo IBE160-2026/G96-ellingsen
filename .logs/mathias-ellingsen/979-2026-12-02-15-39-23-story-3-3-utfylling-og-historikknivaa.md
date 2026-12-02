@@ -25,8 +25,8 @@ Implementere Story 3.3 med `bmad-build`. Manglende måneder skal fylles med 0 og
   - 4 funn ble rettet som patch: testen for `flagg_ets_taper`, `match=` i WAPE-testen, og docstringene for `kjoer`, `Produkt` og `Sammendrag`.
   - 12 funn ble avvist. Alle står i Review Triage Log i speccen.
 - **Verifisert:** `uv run pytest` i PowerShell med `PYTHONIOENCODING` fjernet gir 154 grønne.
-- **Status:** speccen er `done`, og storyen står på `review` i `sprint-status.yaml`.
+- **Status:** speccen er `done`. Mathias kjørte testene selv og fikk 154 passed, og storyen er satt til `done` i sprint-status. Innførselen i `docs/ki-logg.md` er lagt til. Koden ligger i `30f58c3`.
+- **Beslutning om det utsatte punktet** (Mathias): `antall` har høyst 9 sifre, og året i `maaned` er 1900 eller senere. Begge gir en vanlig radfeil med radnummer og norsk melding. Beslutningen står som ny rad i beslutningsloggen (`docs/research/research-plan.md`), og punktet i `deferred-work.md` har fått en `decided:`-linje. Kode og ordrett melding fastsettes i speccen for 3.4.
 
 ### Åpne punkter
-- Gå gjennom Story 3.3, som står på `review`. Sett den så til `done` i sprint-status og legg til en innførsel i `docs/ki-logg.md`.
-- `antall` med over 4300 sifre gir `ValueError` i `int()` i `fyll_ut`, ikke en `avvist`-rapport. Det er reprodusert. Punktet hører til det utsatte punktet fra 3.2 om sifre uten grense, og det må avgjøres i 3.4, sammen med overflyt i SQLite.
+- Grensen på 9 sifre i `antall` og år fra 1900 i `maaned` skal implementeres i Story 3.4, som vanlige radfeil med radnummer og norsk melding (beslutningsloggen, 2026-12-02). Det retter også `ValueError` ved over 4300 sifre i `fyll_ut` og overflyten i SQLite.
