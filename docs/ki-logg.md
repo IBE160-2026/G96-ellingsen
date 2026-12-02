@@ -501,3 +501,34 @@ Hele triagen står i spesifikasjonen.
 - [Spesifikasjon for Story 3.2](../_bmad-output/implementation-artifacts/spec-3-2-validering-av-rader-med-fullstendig-feilliste.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/980-2026-12-02-15-23-20-story-3-2-validering-av-rader.md](../.logs/mathias-ellingsen/980-2026-12-02-15-23-20-story-3-2-validering-av-rader.md)
+
+## 2026-12-02 — Story 3.3: Utfylling, historikknivå og godkjent rapport
+
+**Økt:** Bygget Story 3.3 med `/bmad-build` (Claude Code): spec, implementasjon og tre uavhengige reviewere. Speccen var på omtrent 2000 tokens, og jeg valgte å beholde den hel, fordi storyen har ett mål. Ved godkjenningen la jeg til et krav: en test gjennom pipelinen som viser at historikklengden teller med begge endepunktene (PRD §11.2). 2025-11 til 2026-10 gir 12 måneder og `sesongnaiv`, og 2025-12 til 2026-10 gir 11 og `ingen`.
+
+**Hva KI-en gjorde:**
+- Skrev fire nye moduler i `domene/`:
+  - `utfylling.py` fyller manglende måneder med 0 frem til siste måned i datasettet. Hvert produkt med utfylte måneder gir én advarsel, med «måned» eller «måneder».
+  - `nivaa.py` er eneste kilde for grensene 12, 18, 24 og 30 og setter nivå, prognosemodell og backtest-nivå etter AD-6.
+  - `rangering.py` setter rang med flaggede først, så etter `produkt_id` som tekst (`"P-10"` før `"P-9"`).
+  - `pipeline.py::kjoer` returnerer en `avvist`-rapport eller et `Kjoreresultat` med status `godkjent`.
+- La til `Salg`, `Produkt`, `Kjoreresultat`, `Sammendrag` og nivåtypene i `domene/typer.py`.
+- Regner månedene som ett heltall (`aar * 12 + maaned - 1`), så både lengden og utfyllingen er enkel aritmetikk uten `datetime`.
+- Skrev fasiten for `syntetisk.csv` som literaler: 24 produkter, `per_nivaa` {1, 2, 21} og 3 med kort historikk.
+
+**Valg KI-en tok, som jeg godtok:** `sammendrag` beholder formen `{total_wape: {sesongnaiv, ets}, …}`, og bare verdiene per modell er `null` når ingen produkter kan sammenlignes. Grensene ligger i `nivaa.py`, ikke i `konstanter.py`, fordi AD-6 krever én modul.
+
+**Review:** 16 funn. 4 ble rettet: en test for et produkt som bare er flagget fordi ETS taper, `match=` i WAPE-testen, og docstringene for `kjoer`, `Produkt` og `Sammendrag`. 12 ble avvist med begrunnelse, de fleste fordi tilstanden ikke kan nås fra pipelinen.
+
+**Funn som førte til en beslutning:** Edge Case Hunter viste at `antall` med over 4300 sifre gjør at `int()` i `fyll_ut` kaster `ValueError`, så pipelinen krasjer i stedet for å avvise fila. Dette hørte til det utsatte punktet fra 3.2 om at regexene i AD-15 ikke har noen grense. Jeg bestemte at `antall` har høyst 9 sifre og at året må være 1900 eller senere. Begge gir en vanlig radfeil med radnummer og norsk melding. Beslutningen er ført i beslutningsloggen og implementeres i Story 3.4.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv i PowerShell og fikk 154 passed.
+
+**Åpne punkter:**
+- Grensen på 9 sifre og år fra 1900 skal implementeres i Story 3.4.
+- Tegnsettregelen skal fortsatt inn i speccene for 3.4, 3.5 og 3.7.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.3](../_bmad-output/implementation-artifacts/spec-3-3-utfylling-historikknivaa-og-godkjent-rapport.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/979-2026-12-02-15-39-23-story-3-3-utfylling-og-historikknivaa.md](../.logs/mathias-ellingsen/979-2026-12-02-15-39-23-story-3-3-utfylling-og-historikknivaa.md)

@@ -1,4 +1,4 @@
-"""Faste typer for domenekjernen (AD-8, AD-15). Story 3.3 bygger videre på dem."""
+"""Faste typer for domenekjernen (AD-8, AD-15). Story 3.3 la til kjøreresultatet."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -79,3 +79,65 @@ class Valideringsrapport(BaseModel):
     antall_produkter: int
     per_nivaa: PerNivaa
     antall_kort_historikk: int
+
+
+# --- Kjøreresultatet (AD-3, AD-4, AD-6, AD-7) ------------------------------------
+
+
+Historikknivaa = Literal["ingen", "sesongnaiv", "ets"]
+Prognosemodell = Literal["sesongnaiv", "ets"]
+BacktestNivaa = Literal["ingen", "sesongnaiv", "begge"]
+Dommer = Literal["kan_ikke_sammenlignes", "ets_slaar", "ets_taper", "lik"]
+
+
+@dataclass(frozen=True)
+class Salg:
+    """Én måned for ett produkt etter utfylling. `utfylt` er sant for fylte måneder."""
+
+    produkt_id: str
+    maaned: str
+    antall: int
+    utfylt: bool
+
+
+@dataclass(frozen=True)
+class Produkt:
+    """Lagrede verdier per produkt: nivå, dommer, flagg, `liste_wape`, `rang` (AD-3, AD-7)."""
+
+    produkt_id: str
+    historikklengde: int
+    historikknivaa: Historikknivaa
+    prognosemodell: Prognosemodell | None
+    backtest_nivaa: BacktestNivaa
+    dommer: Dommer | None
+    flagg_kort_historikk: bool
+    flagg_ets_taper: bool
+    liste_wape: float | None
+    rang: int
+
+
+class ModellVerdier(BaseModel):
+    sesongnaiv: float | None
+    ets: float | None
+
+
+class Sammendrag(BaseModel):
+    """Totalene over mengden S (AD-4): `m` = |S|, `n` = antall i S med `dommer = ets_slaar`."""
+
+    total_wape: ModellVerdier
+    total_dekning: ModellVerdier
+    n: int
+    m: int
+
+
+@dataclass(frozen=True)
+class Kjoreresultat:
+    """Alt pipelinen regner ut for et godkjent datasett (AD-1, AD-3)."""
+
+    filnavn: str
+    skilletegn: Skilletegn
+    siste_maaned: str
+    salg: tuple[Salg, ...]
+    produkter: tuple[Produkt, ...]
+    rapport: Valideringsrapport
+    sammendrag: Sammendrag

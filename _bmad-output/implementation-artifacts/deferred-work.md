@@ -12,3 +12,4 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-2-validering-av-rader-med-fullstendig-feilliste.md`
   summary: Regexene i AD-15 godtar `antall` med vilkårlig mange sifre og året `0000` i `maaned`.
   evidence: Verifisert i reviewen av Story 3.2. `99999999999999999999` er større enn 2^63 og flyter over når det lagres som heltall i SQLite. `int()` feiler på strenger med over 4300 sifre. Regexene står ordrett i AD-15, så en retting må gå gjennom arkitekturen (`bmad-correct-course`) eller tas i 3.3/3.4 der verdiene gjøres om til tall og lagres.
+  decided: 2026-12-02. Mathias: `antall` har høyst 9 sifre, og året i `maaned` er 1900 eller senere. Begge gir en vanlig radfeil med radnummer og norsk melding (beslutningsloggen i `docs/research/research-plan.md`). Reviewen av Story 3.3 viste at over 4300 sifre får `fyll_ut` til å krasje med `ValueError`. Implementeres i Story 3.4.
