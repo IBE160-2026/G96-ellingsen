@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-02-2026 14:52
+last_updated: 12-02-2026 15:08
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -46,8 +46,8 @@ development_status:
   2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid: done
   epic-2-retrospective: done
 
-  epic-3: backlog
-  3-1-csv-leser-med-gjenkjenning-av-skilletegn: backlog
+  epic-3: in-progress
+  3-1-csv-leser-med-gjenkjenning-av-skilletegn: done
   3-2-validering-av-rader-med-fullstendig-feilliste: backlog
   3-3-utfylling-historikknivaa-og-godkjent-rapport: backlog
   3-4-opplasting-gjennom-api-et-med-lagring-i-en-transaksjon: backlog

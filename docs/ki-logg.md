@@ -438,3 +438,35 @@ Hele triagen står i spesifikasjonen.
 **Kilder:**
 - [Retro-dokument](../_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/982-2026-12-02-14-47-50-retro-epic-2.md](../.logs/mathias-ellingsen/982-2026-12-02-14-47-50-retro-epic-2.md)
+
+## 2026-12-02 — Story 3.1: CSV-leser med gjenkjenning av skilletegn
+
+**Økt:** Bygget Story 3.1 med `/bmad-build` (Claude Code), med speccen, implementasjonen og tre uavhengige reviewere. Konteksten for Epic 3 ble først kompilert til `epic-3-context.md`. Jeg ba om at tiltak 1 fra retroen for Epic 2 skulle inn i speccen: tegnsettregelen, og en `tegnkoding`-test med cp1252-bytes som ikke er gyldig UTF-8.
+
+**Hva KI-en gjorde:**
+- Skrev `domene/csv.py` med `les_csv(bytes) -> LestFil`.
+  - Den dekoder med `utf-8-sig` og leser med `csv.reader`.
+  - Skilletegnet er det av komma og semikolon som gir flest påkrevde kolonner.
+  - Feil i fila som helhet (`tegnkoding`, `skilletegn`, `mangler_kolonne`, `ingen_datarader`) kastes som `FilAvvist`, med meldingene ordrett fra EXPERIENCE.md.
+- Skrev typene `Feil`, `LestRad` og `LestFil` i `domene/typer.py`, og `DomeneFeil` og `FilAvvist` i `domene/feil.py`. Leseren validerer ikke radene. Det gjør Story 3.2.
+- Fulgte tegnsettregelen:
+  - Meldingene står ordrett som tekst i testene.
+  - Ingenting kjøres i underprosess.
+  - `tegnkoding`-testen bruker `"Kjøttboller".encode("cp1252")` (`0xF8`).
+  - BOM-testen har æ, ø og å.
+- Hver test er sett rød med en mutasjon (R2).
+- Reviewen ga 18 funn. 7 ble rettet og 11 avvist, og ingenting ble utsatt. Den viktigste rettelsen: regelen for tomme linjer fjernet også `,` og `;` inne i cellene. Det gjorde at en datarad som `;;` i en kommafil ble hoppet over stille, i strid med AD-15. Nå hoppes en datarad bare over når alle cellene er tomme.
+
+**Valg jeg tok:**
+- Beholdt hele speccen (omtrent 2 100 tokens) selv om den var over grensen på 1 600, fordi tegnsettregelen og den ordrette meldingslisten er krav.
+- En tom fil (0 byte, bare BOM eller bare tomme linjer) gir `mangler_kolonne` for alle tre kolonnene og så `ingen_datarader`, ikke `skilletegn`, fordi det er lettere å forstå for Kari. En overskrift uten treff gir fortsatt `skilletegn` (AD-15).
+- Godkjente KI-ens andre valg: overskriften er første linje som ikke er tom, `mangler_kolonne` og `ingen_datarader` kan komme sammen, og ved like kolonnenavn gjelder det første.
+
+**Hva jeg fant ved egen kontroll:** En test var rød hos meg midt i implementeringen. Det var ikke en feil i koden. Testen ble skrevet om etter gjennomgangen, og jeg kjørte den mens den var i endring. Da jeg kjørte testene selv etterpå, fikk jeg 101 passed i PowerShell.
+
+**Åpne punkter:** Tegnsettregelen skal også inn i speccene for 3.2, 3.4, 3.5 og 3.7.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.1](../_bmad-output/implementation-artifacts/spec-3-1-csv-leser-med-gjenkjenning-av-skilletegn.md)
+- [Kontekst for Epic 3](../_bmad-output/implementation-artifacts/epic-3-context.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/981-2026-12-02-15-06-40-story-3-1-csv-leser.md](../.logs/mathias-ellingsen/981-2026-12-02-15-06-40-story-3-1-csv-leser.md)
