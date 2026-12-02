@@ -9,3 +9,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-utf8-dekoding-av-stderr-i-generatortesten.md`
   summary: `testdata/generator.py` skriver feilmeldingene sine (for eksempel «må være minst 1») i Windows' ANSI-tegnsett når stderr sendes til en fil eller pipe, for eksempel med `2> feil.txt`.
   evidence: Gjenskapt 2026-12-02. Barneprosessen skrev byte `0xe5` for «å». Dette gjaldt også før Story 2.2. I en konsoll vises teksten riktig. Mulig tiltak er `sys.stderr.reconfigure(encoding="utf-8")` i generatoren, men ingen story har bestilt det (R1). Bestilt 2026-12-02 i Story 3.7 for både generatoren og backend (beslutningsloggen i `docs/research/research-plan.md`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-validering-av-rader-med-fullstendig-feilliste.md`
+  summary: Regexene i AD-15 godtar `antall` med vilkårlig mange sifre og året `0000` i `maaned`.
+  evidence: Verifisert i reviewen av Story 3.2. `99999999999999999999` er større enn 2^63 og flyter over når det lagres som heltall i SQLite. `int()` feiler på strenger med over 4300 sifre. Regexene står ordrett i AD-15, så en retting må gå gjennom arkitekturen (`bmad-correct-course`) eller tas i 3.3/3.4 der verdiene gjøres om til tall og lagres.

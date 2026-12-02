@@ -54,6 +54,17 @@ def _antall_treff(overskrift: list[str]) -> int:
 
 def les_csv(innhold: bytes) -> LestFil:
     """Les en opplastet CSV-fil. Kaster `FilAvvist` ved feil i fila som helhet."""
+    lest, filfeil = les_csv_med_filfeil(innhold)
+    if filfeil:
+        raise FilAvvist(filfeil)
+    return lest
+
+
+def les_csv_med_filfeil(innhold: bytes) -> tuple[LestFil, tuple[Feil, ...]]:
+    """Som `les_csv`, men `mangler_kolonne` og `ingen_datarader` returneres i stedet
+    for å kastes, slik at valideringen kan sjekke radene likevel (beslutning B,
+    2026-12-02). Kaster `FilAvvist` bare ved `tegnkoding` og `skilletegn`.
+    """
     try:
         tekst = innhold.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -102,14 +113,18 @@ def les_csv(innhold: bytes) -> LestFil:
                 )
             )
 
+    mangler = tuple(kolonne for kolonne in PAAKREVDE_KOLONNER if kolonne not in indeks)
     feil = [
         Feil("mangler_kolonne", MANGLER_KOLONNE_MELDING.format(kolonne=kolonne))
-        for kolonne in PAAKREVDE_KOLONNER
-        if kolonne not in indeks
+        for kolonne in mangler
     ]
     if not rader:
         feil.append(Feil("ingen_datarader", INGEN_DATARADER_MELDING))
-    if feil:
-        raise FilAvvist(tuple(feil))
 
-    return LestFil(skilletegn=valgt, antall_kolonner=len(overskrift), rader=tuple(rader))
+    lest = LestFil(
+        skilletegn=valgt,
+        antall_kolonner=len(overskrift),
+        rader=tuple(rader),
+        mangler=mangler,
+    )
+    return lest, tuple(feil)

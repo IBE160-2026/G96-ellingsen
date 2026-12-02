@@ -470,3 +470,34 @@ Hele triagen står i spesifikasjonen.
 - [Spesifikasjon for Story 3.1](../_bmad-output/implementation-artifacts/spec-3-1-csv-leser-med-gjenkjenning-av-skilletegn.md)
 - [Kontekst for Epic 3](../_bmad-output/implementation-artifacts/epic-3-context.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/981-2026-12-02-15-06-40-story-3-1-csv-leser.md](../.logs/mathias-ellingsen/981-2026-12-02-15-06-40-story-3-1-csv-leser.md)
+
+## 2026-12-02 — Story 3.2: Validering av rader med fullstendig feilliste
+
+**Økt:** Bygget Story 3.2 med `/bmad-build` (Claude Code), med spec, implementasjon og tre uavhengige reviewere. Jeg ba om at tiltak 1 fra retroen for Epic 2 (tegnsettregelen) skulle inn i speccen. Ved godkjenningen la jeg til to krav: tester for `12,5` som `antall` i både en komma- og en semikolonfil, og en rad i beslutningsloggen for beslutning B.
+
+**Hva KI-en gjorde:**
+- Skrev `domene/validering.py`. `valider(bytes) -> LestFil` sjekker hver rad for `tom_celle`, `antall_felt`, `maaned_format`, `antall_ugyldig` og `duplikat`, og kaster `FilAvvist` med alle feilene. `avvist_rapport` bygger en `avvist`-rapport.
+- La til Pydantic-modellen `Valideringsrapport` (AD-8) og radkodene i `domene/typer.py`.
+- Skilte ut `les_csv_med_filfeil` i `domene/csv.py` for beslutning B. `les_csv` virker som før.
+- Formatet sjekkes bare med regex (`re.fullmatch` med `re.ASCII`), så sifre fra andre skriftsystemer i `maaned` avvises. Duplikater sammenlignes som tekst, så `"001"` og `"1"` er ulike produkter.
+- Fulgte tegnsettregelen. Meldingene står ordrett i testene, ingenting kjøres i underprosess, og duplikattestene bruker `Kjøttboller`.
+- `12,5` gir `antall_ugyldig` i en semikolonfil og `antall_felt` i en kommafil, med hver sin test.
+
+**Sorteringen av feilene etter R2:** Speccen sa at feilene skulle sorteres stabilt på radnummer og kode. Ved mutasjonstesten fjernet KI-en sorteringen, og ingen test ble rød. Grunnen er at radene allerede gås gjennom i rekkefølge, og at sjekkene i hver rad legges til i rekkefølgen fra AD-15, med duplikat sist. Sorteringen var altså kode som aldri kunne slå ut, og R2 kan ikke bevise den. Den kunne også kaste `ValueError` hvis en feil i fila som helhet havnet i lista. Reviewen bekreftet dette, og sorteringen og `RADKODER` ble fjernet. Rekkefølgen er nå bestemt av hvordan lista bygges, og en kommentar i koden sier det. Testene for fast rekkefølge (flere feil i én rad, UJ-2 og fila med flere feil) sammenligner med lister skrevet ordrett. De blir røde hvis rekkefølgen på sjekkene byttes. Det samme gjaldt flagget `sjekk_duplikat`, som også ble fjernet.
+
+**Valg jeg tok:**
+- **Beslutning B:** når en påkrevd kolonne mangler, listes `mangler_kolonne` først og så radfeilene for kolonnene som finnes, slik at Kari ser alt på én gang. Beslutningen er ført i beslutningsloggen.
+- Beholdt hele speccen (omtrent 2 100 tokens). Den har ett mål.
+
+**Review:** 15 funn. 8 ble rettet: død kode fjernet, og fem nye tester (tom `produkt_id` i duplikatsjekken, `skilletegn` gjennom `valider`, manglende `produkt_id`-kolonne, `LestFil` og `mangler` mot verdier skrevet i testen). 6 ble avvist med begrunnelse, og 1 ble utsatt.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv i PowerShell og fikk 127 passed.
+
+**Åpne punkter:**
+- Regexene i AD-15 godtar `antall` med vilkårlig mange sifre og året `0000`, og store tall kan flyte over i SQLite. Punktet er utsatt i `deferred-work.md` og må avgjøres i 3.3 eller 3.4.
+- Tegnsettregelen skal fortsatt inn i speccene for 3.4, 3.5 og 3.7.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.2](../_bmad-output/implementation-artifacts/spec-3-2-validering-av-rader-med-fullstendig-feilliste.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/980-2026-12-02-15-23-20-story-3-2-validering-av-rader.md](../.logs/mathias-ellingsen/980-2026-12-02-15-23-20-story-3-2-validering-av-rader.md)
