@@ -713,7 +713,7 @@ Som sensor,
 vil jeg se data med en gang appen starter første gang,
 slik at jeg kan prøve PROGNOS uten å ha en egen CSV-fil.
 
-**Dekker:** FR-25 · AD-2 (seeding gjennom `last_inn_datasett`, og feilet seeding stopper backend) · AD-10 (seedingen tar samme lås som opplastingen) · AD-13 · NFR-1 (delvis: README nevner automatisk innlasting)
+**Dekker:** FR-25 · AD-2 (seeding gjennom `last_inn_datasett`, og feilet seeding stopper backend) · AD-10 (seedingen tar samme lås som opplastingen) · AD-13 · NFR-1 (delvis: README nevner automatisk innlasting) · beslutningen om UTF-8 i stderr (2026-12-02, retro Epic 2)
 
 **Akseptansekriterier:**
 
@@ -731,6 +731,11 @@ slik at jeg kan prøve PROGNOS uten å ha en egen CSV-fil.
 **When** backend starter
 **Then** stopper backend med en norsk feilmelding
 
+**Given** at `python -m prognos` eller `testdata/generator.py` skriver en norsk melding til stderr
+**When** stderr går til en fil eller pipe på Windows (for eksempel fra pytest eller Playwright)
+**Then** kalles `sys.stderr.reconfigure(encoding="utf-8")` ved oppstart, så æ, ø og å skrives som UTF-8 og ikke i ANSI-tegnsettet (beslutningsloggen, 2026-12-02)
+**And** testene leser fortsatt stderr som UTF-8
+
 **Given** at seedingen og en opplasting begge går gjennom `last_inn_datasett`
 **When** låsen fra Story 3.5 tas
 **Then** gjelder den samme prosessvide låsen begge veiene inn (AD-2, AD-10)
@@ -744,6 +749,7 @@ slik at jeg kan prøve PROGNOS uten å ha en egen CSV-fil.
 - pytest: andre oppstart mot samme fil gir fortsatt ett datasett.
 - pytest: en manglende seedfil (stien sendes inn i testen) stopper oppstarten med norsk melding.
 - pytest: README nevner automatisk innlasting.
+- pytest: `python -m prognos` mot en databasefil med gammelt skjema, og `testdata/generator.py --produkter 0 --ut STI`, startes som underprosess uten `-X utf8`. Stderr dekodes som UTF-8 og inneholder den norske meldingen ordrett, med «å». Testen skal ha vært rød uten `reconfigure` (R2).
 - pytest: `seed_if_empty` tar den samme låsen som `POST /api/datasets` (en opplasting som holder låsen, gjør at seedingen venter).
 - Playwright-testene fra Story 1.2 starter fortsatt, nå med seed.
 

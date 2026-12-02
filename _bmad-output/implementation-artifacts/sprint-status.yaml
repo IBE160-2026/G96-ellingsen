@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-02-2026 14:50
+last_updated: 12-02-2026 14:52
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -41,10 +41,10 @@ development_status:
   1-3-readme-repohygiene-og-kontroll-av-oppstarten: done
   epic-1-retrospective: done
 
-  epic-2: in-progress
+  epic-2: done
   2-1-generator-for-syntetisk-salgshistorikk-med-fasit: done
   2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
 
   epic-3: backlog
   3-1-csv-leser-med-gjenkjenning-av-skilletegn: backlog
@@ -115,3 +115,19 @@ action_items:
     owner: "Mathias"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-18.md"
+  - id: "epic-2-retro-item-6-tegnsettregel-for-epic-3-i-speccene-3-1"
+    epic: 2
+    action: "Tegnsettregel for Epic 3 i speccene 3.1/3.2/3.4/3.5/3.7: ordrette meldinger
+      med ae/oe/aa mot tekst i testen, prosessmeldinger testes i samme prosess (ellers
+      -X utf8 + encoding=utf-8), tegnkoding-test med ugyldige cp1252-bytes, eksplisitt
+      encoding= i all fil-I/O"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md"
+  - id: "epic-2-retro-item-7-ved-spec-for-story-3-7-avgjor-om-backend"
+    epic: 2
+    action: "Ved spec for Story 3.7: avgjor om backend og generator skal skrive stderr
+      i UTF-8 (bestilles i spec etter R1), ellers blir deferred-work-punktet staende"
+    owner: "Mathias"
+    status: done
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md"

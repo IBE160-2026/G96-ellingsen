@@ -421,3 +421,20 @@ Hele triagen står i spesifikasjonen.
 - [Spesifikasjon for Story 2.2](../_bmad-output/implementation-artifacts/spec-2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid.md)
 - [Spesifikasjon for rettingen](../_bmad-output/implementation-artifacts/spec-2-2-utf8-dekoding-av-stderr-i-generatortesten.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/983-2026-11-18-14-45-52-story-2-2-kontrollprodukt-og-stort-datasett.md](../.logs/mathias-ellingsen/983-2026-11-18-14-45-52-story-2-2-kontrollprodukt-og-stort-datasett.md)
+
+## 2026-12-02 — Retrospektiv for Epic 2
+
+**Økt:** Kjørte `/bmad-retrospective` (Claude Code) på Epic 2. Jeg ba om vekt på to ting: om reglene R1–R3 fra Epic 1 ble fulgt, og hva Epic 3 må passe på med æ, ø og å i feilmeldinger, CSV-lesing og stderr. KI-en leste speccene, triageloggene, sesjonsloggene og git-historikken, og kjørte generatoren og testene på nytt i PowerShell uten `PYTHONIOENCODING`.
+
+**Hva retroen fant:**
+- **R1 og R2 ble fulgt.** Ingen linjer ble lagt til uten bestilling, og hver test har en dokumentert mutasjon som gjorde den rød. «Uavhengige konstanter» i fasittestene er tolket som en egen formel og egne intervallgrenser i testen. Det er godtatt som avvik.
+- **R3 slapp en feil gjennom.** Testene ble kjørt i PowerShell, men i skallet til Claude Code, som arver `PYTHONIOENCODING=utf-8`. Der var de grønne. I min egen PowerShell feilet 3. Jeg fant feilen i min egen gjennomgang. R3 er utvidet.
+- **Æ, ø og å:** både generatoren og backend skriver «å» som cp1252 (`0xE5`) når stderr går til en fil eller pipe. KI-en gjenskapte det i økten. En `tegnkoding`-test med bare ASCII-data kan aldri bli rød, fordi ASCII også er gyldig UTF-8.
+
+**Resultat:** Dommen er *accepted-with-open-items*. Alle akseptkriteriene er oppfylt, 72 tester er grønne, og ny generering gir byte-identiske filer. Jeg bestemte at det utsatte tegnsettpunktet for generatoren blir stående. I stedet får Epic 3 en tegnsettregel i speccene: meldinger testes ordrett, stoppmeldinger testes i samme prosess (eller med `-X utf8`), og `tegnkoding`-testen bruker ugyldige cp1252-bytes. Senere samme dag bestemte jeg at Story 3.7 skal ha et eksplisitt krav om at backend og generatoren skriver stderr i UTF-8 (`sys.stderr.reconfigure`). Testene leser fortsatt stderr som UTF-8. Beslutningen står i beslutningsloggen, og kravet står i Story 3.7 i `epics.md`.
+
+**Åpne punkter:** Tegnsettregelen for Epic 3. Kravet om UTF-8 i stderr gjennomføres i Story 3.7.
+
+**Kilder:**
+- [Retro-dokument](../_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/982-2026-12-02-14-47-50-retro-epic-2.md](../.logs/mathias-ellingsen/982-2026-12-02-14-47-50-retro-epic-2.md)
