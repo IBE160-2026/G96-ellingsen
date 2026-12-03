@@ -31,8 +31,18 @@ Bygge Story 3.5 med `bmad-build`. Målet er at bare én opplasting kjører om ga
   - Etter reviewen er det kjent at Starlette spooler hele kroppen til disk før ruten leser den. Forespørsler direkte mot port 8000 har derfor ingen grense for hvor mye som skrives til disk. Minnet er likevel avgrenset, og backend lytter bare på 127.0.0.1.
 - Storyen står som `review` i sprint-status. Speccen er `done`. Punktet om filstørrelse fra Story 3.4 i `issues.md` er lukket.
 
+### Avgjørelser etter presentasjonen
+Mathias kjørte testene selv og bestemte:
+1. AD-8 og AD-9 oppdateres samlet med `bmad-correct-course` etter Epic 3, sammen med 400-avviket fra Story 3.4.
+2. Begge tekstene for tidsavbrudd beholdes. Backend-meldingen vises ved serverfristen, og EXPERIENCE-teksten bare når klientens grense på 120 s slår inn. Story 6.3 i `epics.md` er delt i to akseptkriterier og har fått en tilpasset testlinje.
+3. 409-meldingen er nå «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.»:
+   - Testen i `test_samtidighet.py` ble endret først og var rød (3 failed) mot den gamle koden. Deretter ble `OPPTATT_MELDING` endret, og pytest ga 211 grønne.
+   - `epics.md` (3.5 og 6.3), `epic-3-context.md` og speccen er oppdatert, med en innførsel i Spec Change Log.
+   - Endringen er ført i beslutningsloggen.
+4. Det godtas at hele kroppen spooles til disk ved direkte opplasting til port 8000. Det er ført i beslutningsloggen.
+
+Story 3.5 er satt til `done`, og innførselen i `docs/ki-logg.md` er skrevet. Koden og dokumentene ligger i `51ea528`.
+
 ### Åpne punkter
-- Oppdater AD-8 og AD-9 i ARCHITECTURE-SPINE.md: skallet bygger `avvist` for `fil_for_stor`, og en for stor fil gir 413 (beslutningsloggen 2026-12-03). Gjøres med `bmad-correct-course` eller `bmad-architecture`.
-- Story 6.3 viser «Kjøringen tok mer enn to minutter og ble stoppet.» ved tidsavbrudd i klienten, mens backend nå sier «Kjøringen tok for lang tid og ble stoppet. Ingenting er lagret.». Avgjør om 6.3 skal bruke backend-meldingen ved 500 `tidsavbrudd`.
-- Etter et tidsavbrudd får Kari 409 «En annen opplasting pågår allerede …» til hennes egen forkastede kjøring er ferdig. Avgjør om teksten bør si dette.
-- Når Story 3.5 settes til `done`: skriv en ny innførsel i `docs/ki-logg.md`.
+- AD-8 og AD-9 i ARCHITECTURE-SPINE.md oppdateres samlet med `bmad-correct-course` etter Epic 3: 400 fra 3.4, og 413 og skallbygd `avvist` fra 3.5.
+- 409-teksten i EXPERIENCE.md (*Faste tekster*) skal endres til «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.» gjennom riktig workflow. Den kan tas med i samme `bmad-correct-course`.
