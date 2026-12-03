@@ -80,3 +80,59 @@ def test_meldingen_er_den_faste_teksten() -> None:
     assert GAMMELT_SKJEMA_MELDING == (
         "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
     )
+
+
+# --- Story 3.4: tre nye tabeller og SKJEMAVERSJON 2 (AD-3, AD-13) ---------------
+
+
+def test_skjemaversjon_er_2() -> None:
+    assert SKJEMAVERSJON == 2
+
+
+async def test_databasefil_fra_story_1_1_med_versjon_1_stopper(db_sti: Path) -> None:
+    _lag_versjonstabell(db_sti, [1])
+    with pytest.raises(GammeltSkjemaFeil) as feil:
+        await _start(db_sti)
+    assert str(feil.value) == (
+        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+    )
+    assert _versjoner(db_sti) == [1]
+
+
+def _kolonner(db_sti: Path, tabell: str) -> dict[str, int]:
+    """Kolonnenavn → plass i primærnøkkelen (0 = ikke i nøkkelen)."""
+    with closing(sqlite3.connect(db_sti)) as forbindelse:
+        return {r[1]: r[5] for r in forbindelse.execute(f"PRAGMA table_info({tabell})")}
+
+
+async def test_tabellene_datasett_salg_og_produkt(db_sti: Path) -> None:
+    await _start(db_sti)
+    assert _kolonner(db_sti, "datasett") == {
+        "id": 1,
+        "filnavn": 0,
+        "opplastet": 0,
+        "skilletegn": 0,
+        "siste_maaned": 0,
+        "rapport": 0,
+        "sammendrag": 0,
+    }
+    assert _kolonner(db_sti, "salg") == {
+        "datasett_id": 1,
+        "produkt_id": 2,
+        "maaned": 3,
+        "antall": 0,
+        "utfylt": 0,
+    }
+    assert _kolonner(db_sti, "produkt") == {
+        "datasett_id": 1,
+        "produkt_id": 2,
+        "historikklengde": 0,
+        "historikknivaa": 0,
+        "prognosemodell": 0,
+        "backtest_nivaa": 0,
+        "dommer": 0,
+        "flagg_kort_historikk": 0,
+        "flagg_ets_taper": 0,
+        "liste_wape": 0,
+        "rang": 0,
+    }

@@ -532,3 +532,45 @@ Hele triagen står i spesifikasjonen.
 - [Spesifikasjon for Story 3.3](../_bmad-output/implementation-artifacts/spec-3-3-utfylling-historikknivaa-og-godkjent-rapport.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/979-2026-12-02-15-39-23-story-3-3-utfylling-og-historikknivaa.md](../.logs/mathias-ellingsen/979-2026-12-02-15-39-23-story-3-3-utfylling-og-historikknivaa.md)
+## 2026-12-03 — Story 3.4: Opplasting gjennom API-et med lagring i én transaksjon
+
+**Økt:** Bygget Story 3.4 med `/bmad-build` (Claude Code). Speccen var godkjent i en tidligere økt, så arbeidet startet med implementasjonen. En subagent implementerte, og tre uavhengige reviewere gikk gjennom diffen. Ved godkjenningen la jeg til to krav:
+- Alle feilsvar skal være på norsk slik AD-9 sier: `{rapport}` på opplastingen og `{detail}` på de andre rutene.
+- En test per tilfelle (`kjoring` og `uventet`) skal vise at `datasett`, `salg` og `produkt` er tomme etter svaret.
+
+**Hva KI-en gjorde:**
+- La inn de to radreglene fra beslutningen 2026-12-02 i `domene/validering.py`: høyst 9 sifre i `antall` og år fra 1900 i `maaned`. 5000 sifre gir nå en radfeil i stedet for krasj i `fyll_ut`.
+- La til tabellene `datasett`, `salg` og `produkt` og økte `SKJEMAVERSJON` til 2.
+- Skrev `db/innlasting.py::last_inn_datasett`. Den kjører pipelinen i trådpool og skriver alt i én transaksjon. `KjoringFeil` og NaN/inf gir `kjoring`, andre unntak gir `uventet`, og begge logges med stakk til stdout.
+- La til `POST /api/datasets` med 201, 422 og 500, og norske håndterere for `RequestValidationError` og uventede unntak i `api/feil.py`.
+- Testet at bare `db/innlasting.py` lager modellobjekter, med et AST-søk i `backend/src`.
+- Viste at hver ny AC-test kunne bli rød, med 16 mutasjoner (R2).
+
+**Valg KI-en tok, som jeg godtok:**
+- En `HTTPException` fra Starlette på opplastingen (for eksempel «Missing boundary in multipart.») gir også `{rapport}` med `ugyldig_forespoersel`, ellers ville engelsk tekst sluppet ut.
+- 422 på andre ruter har meldingen «Forespørselen har ugyldige verdier.».
+- `kjoring` logges også med stakk.
+
+**Review:** 17 funn. 5 ble rettet:
+- alle kolonnene i `produkt` leses tilbake fra SQLite og sammenlignes med literaler
+- en test for `utfylt = 1` gjennom opplastingen
+- NaN-vakten er testet på alle fire totalene
+- `caplog`-sjekk for `kjoring` og for håndtereren av uventede unntak
+- stien er definert ett sted
+
+12 ble avvist med begrunnelse, blant annet fordi Starlette bare kaster 400 ved multipart-feil, og fordi loggingen viste seg å gå til stdout også ved vanlig oppstart.
+
+**Avvik fra arkitekturen:** `POST /api/datasets` gir 400 og ikke 422 når fila mangler, fordi manglende fil er en klientfeil og 422 allerede betyr `avvist`. Avviket er ført i beslutningsloggen, og AD-9 skal oppdateres gjennom riktig BMAD-workflow.
+
+**Funn som førte til en beslutning:** Reviewen viste at opplastingen leser hele fila uten noen grense. Jeg bestemte at filer over 10 MB skal avvises med en norsk melding i `{rapport}`. KI-en fant at proxyen i Next har en standardgrense på nøyaktig 10 MB og avkorter større kropper uten feil. Grensen i proxyen må derfor settes høyere, ellers ville Kari fått `ugyldig_forespoersel` i stedet for meldingen om filstørrelse. Beslutningen er ført i beslutningsloggen, og kravet står i Story 3.5 i `epics.md`.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv og fikk 195 passed. Etter at jeg startet backend, ble det opprettet en ny database med skjemaversjon 2.
+
+**Åpne punkter:**
+- AD-9 i ARCHITECTURE-SPINE.md skal oppdateres med 400 gjennom `bmad-correct-course` eller `bmad-architecture`.
+- Grensen på 10 MB implementeres i Story 3.5.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.4](../_bmad-output/implementation-artifacts/spec-3-4-opplasting-gjennom-api-et-med-lagring-i-en-transaksjon.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/978-2026-12-03-09-22-31-story-3-4-opplasting.md](../.logs/mathias-ellingsen/978-2026-12-03-09-22-31-story-3-4-opplasting.md)

@@ -1,0 +1,133 @@
+"""Den eneste veien inn i databasen (AD-2, AD-10).
+
+`last_inn_datasett` kjører pipelinen i trådpool og skriver `datasett`, `salg` og
+`produkt` i én `AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
+en `feilet`-rapport, så ingenting lagres og ruten aldri ser et ubehandlet unntak.
+"""
+
+import logging
+import math
+from datetime import UTC, datetime
+from typing import NamedTuple
+
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from starlette.concurrency import run_in_threadpool
+
+from prognos.db.modeller import Base, Datasett, Produkt, Salg
+from prognos.domene import pipeline
+from prognos.domene.feil import KjoringFeil
+from prognos.domene.typer import (
+    Kjoreresultat,
+    PerNivaa,
+    RapportFeil,
+    Skallkode,
+    Valideringsrapport,
+)
+
+logger = logging.getLogger(__name__)
+
+KJORING_MELDING = "Beregningen ga et ugyldig resultat."
+UVENTET_MELDING = "Det oppstod en uventet feil i PROGNOS. Feilen er logget."
+
+
+class Innlasting(NamedTuple):
+    """`datasett_id` er `None` når ingenting ble lagret."""
+
+    datasett_id: int | None
+    rapport: Valideringsrapport
+
+
+def feilet_rapport(kode: Skallkode, melding: str) -> Valideringsrapport:
+    """Rapporten skallet bygger når kjøringen feiler: én feil, ingen rader (AD-8)."""
+    return Valideringsrapport(
+        status="feilet",
+        feil=[RapportFeil(kode=kode, melding=melding, rader=[])],
+        advarsler=[],
+        antall_produkter=0,
+        per_nivaa=PerNivaa(ingen=0, sesongnaiv=0, ets=0),
+        antall_kort_historikk=0,
+    )
+
+
+def _ikke_endelige_verdier(resultat: Kjoreresultat) -> bool:
+    """Sant hvis et flyttall i resultatet er NaN eller inf (AD-1)."""
+    sammendrag = resultat.sammendrag
+    verdier = [p.liste_wape for p in resultat.produkter] + [
+        sammendrag.total_wape.sesongnaiv,
+        sammendrag.total_wape.ets,
+        sammendrag.total_dekning.sesongnaiv,
+        sammendrag.total_dekning.ets,
+    ]
+    return any(v is not None and not math.isfinite(v) for v in verdier)
+
+
+def _barnerader(datasett_id: int, resultat: Kjoreresultat) -> list[Base]:
+    """Radene i `salg` og `produkt` for datasettet."""
+    salg: list[Base] = [
+        Salg(
+            datasett_id=datasett_id,
+            produkt_id=s.produkt_id,
+            maaned=s.maaned,
+            antall=s.antall,
+            utfylt=s.utfylt,
+        )
+        for s in resultat.salg
+    ]
+    produkter: list[Base] = [
+        Produkt(
+            datasett_id=datasett_id,
+            produkt_id=p.produkt_id,
+            historikklengde=p.historikklengde,
+            historikknivaa=p.historikknivaa,
+            prognosemodell=p.prognosemodell,
+            backtest_nivaa=p.backtest_nivaa,
+            dommer=p.dommer,
+            flagg_kort_historikk=p.flagg_kort_historikk,
+            flagg_ets_taper=p.flagg_ets_taper,
+            liste_wape=p.liste_wape,
+            rang=p.rang,
+        )
+        for p in resultat.produkter
+    ]
+    return salg + produkter
+
+
+async def _skriv(motor: AsyncEngine, resultat: Kjoreresultat) -> int:
+    """Skriv alt i én transaksjon. Et unntak ruller tilbake alt (AD-2)."""
+    opplastet = datetime.now(UTC).replace(tzinfo=None)
+    async with AsyncSession(motor) as okt, okt.begin():
+        datasett = Datasett(
+            filnavn=resultat.filnavn,
+            opplastet=opplastet,
+            skilletegn=resultat.skilletegn,
+            siste_maaned=resultat.siste_maaned,
+            rapport=resultat.rapport.model_dump(mode="json"),
+            sammendrag=resultat.sammendrag.model_dump(mode="json"),
+        )
+        okt.add(datasett)
+        await okt.flush()
+        datasett_id = datasett.id
+        okt.add_all(_barnerader(datasett_id, resultat))
+    return datasett_id
+
+
+async def last_inn_datasett(motor: AsyncEngine, innhold: bytes, filnavn: str) -> Innlasting:
+    """Kjør pipelinen og lagre et godkjent datasett.
+
+    Gir `(datasett_id, godkjent rapport)`, `(None, avvist rapport)` eller
+    `(None, feilet rapport)` med koden `kjoring` eller `uventet`.
+    """
+    try:
+        resultat = await run_in_threadpool(pipeline.kjoer, innhold, filnavn)
+        if isinstance(resultat, Valideringsrapport):
+            return Innlasting(None, resultat)
+        if _ikke_endelige_verdier(resultat):
+            raise KjoringFeil("Resultatet har en ikke-endelig verdi (NaN eller inf).")
+        datasett_id = await _skriv(motor, resultat)
+    except KjoringFeil:
+        logger.exception("Kjøringen av %r ga et ugyldig resultat.", filnavn)
+        return Innlasting(None, feilet_rapport("kjoring", KJORING_MELDING))
+    except Exception:
+        logger.exception("Uventet feil ved innlasting av %r.", filnavn)
+        return Innlasting(None, feilet_rapport("uventet", UVENTET_MELDING))
+    return Innlasting(datasett_id, resultat.rapport)

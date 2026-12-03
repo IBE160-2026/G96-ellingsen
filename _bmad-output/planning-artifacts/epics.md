@@ -627,7 +627,7 @@ Som Kari,
 vil jeg få beskjed med en gang hvis en annen opplasting allerede kjører, og få et tydelig svar hvis kjøringen tar for lang tid,
 slik at «Ingenting er lagret» alltid er sant, og to kjøringer aldri konkurrerer om maskinen.
 
-**Dekker:** FR-7 (delvis: ingenting lagres ved tidsavbrudd) · AD-2 (delvis: `SERVERFRIST_S` og koden `tidsavbrudd`) · AD-8 (delvis: kodene `tidsavbrudd` og `opptatt`) · AD-9 (delvis: `409 {rapport}`) · AD-10 · NFR-2 (helsesjekken svarer under kjøring) · NFR-4
+**Dekker:** FR-7 (delvis: ingenting lagres ved tidsavbrudd) · AD-2 (delvis: `SERVERFRIST_S` og koden `tidsavbrudd`) · AD-8 (delvis: kodene `tidsavbrudd` og `opptatt`) · AD-9 (delvis: `409 {rapport}`) · AD-10 · NFR-2 (helsesjekken svarer under kjøring) · NFR-4 · beslutningen om filstørrelse (2026-12-03)
 
 **Akseptansekriterier:**
 
@@ -645,6 +645,12 @@ slik at «Ingenting er lagret» alltid er sant, og to kjøringer aldri konkurrer
 **When** en ny opplasting kommer
 **Then** er låsen fortsatt holdt, og svaret er 409, til tråden er ferdig
 
+**Given** `MAKS_FILSTOERRELSE = 10 * 1024 * 1024` i `konstanter.py`
+**When** feltet `fil` i `POST /api/datasets` er større enn grensen
+**Then** avvises fila før pipelinen starter, svaret er `{rapport}` med en norsk melding, og ingenting lagres (beslutningsloggen, 2026-12-03)
+**And** backend leser høyst grensen + 1 byte, og kode, statuskode og ordrett melding fastsettes i speccen
+**And** `experimental.proxyClientMaxBodySize` i `next.config.ts` er satt over grensen pluss multipart-overhead, slik at meldingen også når frem gjennom frontend
+
 **Given** at en innlasting pågår
 **When** en klient kaller `GET /api/health` eller et av lese-endepunktene
 **Then** svarer de uten å vente på innlastingen, og lesing tar aldri låsen
@@ -655,6 +661,8 @@ slik at «Ingenting er lagret» alltid er sant, og to kjøringer aldri konkurrer
 - pytest: etter tidsavbrudd gir en ny opplasting 409 til pipelinetråden er ferdig, og deretter 201.
 - pytest: `/api/health` svarer mens en treg innlasting pågår.
 - pytest: låsen er sluppet etter avvisning, feilet kjøring og godkjent kjøring.
+- pytest: en fil på nøyaktig grensen godtas, og grensen + 1 byte gir `{rapport}` med den ordrette meldingen og null nye rader. Testen skal ha vært rød uten sjekken (R2).
+- Playwright: en fil over 10 MB lastet opp gjennom frontend gir meldingen om filstørrelse, ikke `ugyldig_forespoersel`.
 
 ### Story 3.6: Lese-endepunkter og gjenåpning etter omstart
 

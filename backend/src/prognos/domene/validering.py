@@ -1,6 +1,8 @@
 """Validering av radene (AD-15): samler alle feilene i fila i fast rekkefølge.
 
-Formatet sjekkes bare med regex, aldri med `int()` eller `strptime`.
+Formatet sjekkes bare med regex, aldri med `int()` eller `strptime`. Story 3.4 la
+til to grenser som sjekkes når regexen er oppfylt: høyst 9 sifre i `antall` og år
+fra 1900 i `maaned` (beslutningsloggen 2026-12-02).
 """
 
 import re
@@ -24,6 +26,14 @@ ANTALL_FELT_MELDING = "Rad {r}: har {k} felt, men overskriften har {h}"
 MAANED_FORMAT_MELDING = "Rad {r}: maaned må ha formatet ÅÅÅÅ-MM med måned 01–12"
 ANTALL_UGYLDIG_MELDING = "Rad {r}: antall må være et heltall ≥ 0"
 DUPLIKAT_MELDING = "Duplikat: {produkt_id}, {maaned} (rad {foerste} og {r})"
+MAANED_AAR_MELDING = "Rad {r}: året i maaned må være 1900 eller senere"
+ANTALL_SIFRE_MELDING = "Rad {r}: antall kan ha høyst 9 sifre"
+
+# Grensene fra beslutningsloggen 2026-12-02. Året sammenlignes som tekst: regexen
+# har allerede sikret fire ASCII-sifre.
+MINSTE_AAR = "1900"
+MAKS_SIFRE_ANTALL = 9
+
 
 def _gyldig_maaned(maaned: str | None) -> bool:
     return maaned is not None and MAANED_MOENSTER.fullmatch(maaned) is not None
@@ -45,11 +55,17 @@ def _radfeil(rad: LestRad, lest: LestFil) -> list[Feil]:
         melding = ANTALL_FELT_MELDING.format(r=r, k=rad.antall_felt, h=lest.antall_kolonner)
         feil.append(Feil("antall_felt", melding, (r,)))
 
-    if rad.maaned and not _gyldig_maaned(rad.maaned):
-        feil.append(Feil("maaned_format", MAANED_FORMAT_MELDING.format(r=r), (r,)))
+    if rad.maaned:
+        if not _gyldig_maaned(rad.maaned):
+            feil.append(Feil("maaned_format", MAANED_FORMAT_MELDING.format(r=r), (r,)))
+        elif rad.maaned[:4] < MINSTE_AAR:
+            feil.append(Feil("maaned_format", MAANED_AAR_MELDING.format(r=r), (r,)))
 
-    if rad.antall and ANTALL_MOENSTER.fullmatch(rad.antall) is None:
-        feil.append(Feil("antall_ugyldig", ANTALL_UGYLDIG_MELDING.format(r=r), (r,)))
+    if rad.antall:
+        if ANTALL_MOENSTER.fullmatch(rad.antall) is None:
+            feil.append(Feil("antall_ugyldig", ANTALL_UGYLDIG_MELDING.format(r=r), (r,)))
+        elif len(rad.antall) > MAKS_SIFRE_ANTALL:
+            feil.append(Feil("antall_ugyldig", ANTALL_SIFRE_MELDING.format(r=r), (r,)))
 
     return feil
 

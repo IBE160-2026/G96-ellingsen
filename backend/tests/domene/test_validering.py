@@ -325,3 +325,56 @@ def test_ac_avvist_rapport() -> None:
         "per_nivaa": {"ingen": 0, "sesongnaiv": 0, "ets": 0},
         "antall_kort_historikk": 0,
     }
+
+
+# --- Story 3.4: høyst 9 sifre i antall og år fra 1900 (beslutningsloggen 2026-12-02) ---
+
+
+def test_antall_med_9_sifre_er_gyldig() -> None:
+    lest = valider(_kodet(OVERSKRIFT + "P-1;2025-01;999999999\nP-2;2025-01;000000001\n"))
+    assert [r.antall for r in lest.rader] == ["999999999", "000000001"]
+
+
+def test_antall_med_10_sifre_gir_radfeil_ogsaa_med_nuller_foran() -> None:
+    innhold = _kodet(OVERSKRIFT + "P-1;2025-01;1000000000\nP-2;2025-01;0000000001\n")
+    assert _feil(innhold) == [
+        ("antall_ugyldig", "Rad 2: antall kan ha høyst 9 sifre", (2,)),
+        ("antall_ugyldig", "Rad 3: antall kan ha høyst 9 sifre", (3,)),
+    ]
+
+
+def test_antall_med_over_4300_sifre_gir_radfeil_og_ikke_krasj() -> None:
+    innhold = _kodet(OVERSKRIFT + "P-1;2025-01;" + "9" * 5000 + "\n")
+    assert _feil(innhold) == [
+        ("antall_ugyldig", "Rad 2: antall kan ha høyst 9 sifre", (2,)),
+    ]
+
+
+def test_aar_1900_er_gyldig() -> None:
+    lest = valider(_kodet(OVERSKRIFT + "P-1;1900-01;3\n"))
+    assert [r.maaned for r in lest.rader] == ["1900-01"]
+
+
+def test_aar_foer_1900_gir_radfeil() -> None:
+    innhold = _kodet(OVERSKRIFT + "P-1;1899-12;3\nP-2;0000-01;3\n")
+    assert _feil(innhold) == [
+        ("maaned_format", "Rad 2: året i maaned må være 1900 eller senere", (2,)),
+        ("maaned_format", "Rad 3: året i maaned må være 1900 eller senere", (3,)),
+    ]
+
+
+def test_aar_og_sifre_i_samme_rad_kommer_i_rekkefoelgen_fra_ad15() -> None:
+    innhold = _kodet(OVERSKRIFT + "P-1;1899-12;1000000000\n")
+    assert _feil(innhold) == [
+        ("maaned_format", "Rad 2: året i maaned må være 1900 eller senere", (2,)),
+        ("antall_ugyldig", "Rad 2: antall kan ha høyst 9 sifre", (2,)),
+    ]
+
+
+def test_formatfeil_gir_bare_formatmeldingen() -> None:
+    # De nye reglene sjekkes bare når regexen er oppfylt.
+    innhold = _kodet(OVERSKRIFT + "P-1;1899-13;-1000000000\n")
+    assert _feil(innhold) == [
+        ("maaned_format", "Rad 2: maaned må ha formatet ÅÅÅÅ-MM med måned 01–12", (2,)),
+        ("antall_ugyldig", "Rad 2: antall må være et heltall ≥ 0", (2,)),
+    ]
