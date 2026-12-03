@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyTimeout: 130000,
     agentUpgrade: false,
+    // Over backendgrensen på 10 MB pluss multipart-overhead, ellers avkorter
+    // proxyen kroppen ved 10 485 760 byte (beslutningsloggen 2026-12-03).
+    proxyClientMaxBodySize: 11 * 1024 * 1024,
   },
 };
 

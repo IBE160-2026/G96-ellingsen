@@ -3,8 +3,12 @@
 `last_inn_datasett` kjører pipelinen i trådpool og skriver `datasett`, `salg` og
 `produkt` i én `AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
 en `feilet`-rapport, så ingenting lagres og ruten aldri ser et ubehandlet unntak.
+
+Én innlasting om gangen: låsen tas før pipelinen og holdes til pipelinetråden og
+skrivingen er ferdige, også etter tidsavbrudd (Story 3.5).
 """
 
+import asyncio
 import logging
 import math
 from datetime import UTC, datetime
@@ -17,17 +21,24 @@ from prognos.db.modeller import Base, Datasett, Produkt, Salg
 from prognos.domene import pipeline
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import (
+    Feilkode,
     Kjoreresultat,
     PerNivaa,
     RapportFeil,
     Skallkode,
     Valideringsrapport,
 )
+from prognos.konstanter import SERVERFRIST_S
 
 logger = logging.getLogger(__name__)
 
 KJORING_MELDING = "Beregningen ga et ugyldig resultat."
 UVENTET_MELDING = "Det oppstod en uventet feil i PROGNOS. Feilen er logget."
+OPPTATT_MELDING = "En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen."
+TIDSAVBRUDD_MELDING = "Kjøringen tok for lang tid og ble stoppet. Ingenting er lagret."
+FIL_FOR_STOR_MELDING = (
+    "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."
+)
 
 
 class Innlasting(NamedTuple):
@@ -41,6 +52,18 @@ def feilet_rapport(kode: Skallkode, melding: str) -> Valideringsrapport:
     """Rapporten skallet bygger når kjøringen feiler: én feil, ingen rader (AD-8)."""
     return Valideringsrapport(
         status="feilet",
+        feil=[RapportFeil(kode=kode, melding=melding, rader=[])],
+        advarsler=[],
+        antall_produkter=0,
+        per_nivaa=PerNivaa(ingen=0, sesongnaiv=0, ets=0),
+        antall_kort_historikk=0,
+    )
+
+
+def avvist_rapport(kode: Feilkode, melding: str) -> Valideringsrapport:
+    """En `avvist`-rapport som skallet bygger før pipelinen, for eksempel for stor fil."""
+    return Valideringsrapport(
+        status="avvist",
         feil=[RapportFeil(kode=kode, melding=melding, rader=[])],
         advarsler=[],
         antall_produkter=0,
@@ -111,14 +134,53 @@ async def _skriv(motor: AsyncEngine, resultat: Kjoreresultat) -> int:
     return datasett_id
 
 
-async def last_inn_datasett(motor: AsyncEngine, innhold: bytes, filnavn: str) -> Innlasting:
-    """Kjør pipelinen og lagre et godkjent datasett.
+def _slipp_naar_ferdig(
+    oppgave: "asyncio.Future[Kjoreresultat | Valideringsrapport]",
+    laas: asyncio.Lock,
+    filnavn: str,
+) -> None:
+    """Slipp låsen når pipelinetråden er ferdig etter et tidsavbrudd.
+
+    Resultatet er alt forkastet. Et unntak hentes her og logges med stakk, så
+    asyncio aldri advarer om et unntak som ikke ble hentet.
+    """
+
+    def ferdig(f: "asyncio.Future[Kjoreresultat | Valideringsrapport]") -> None:
+        try:
+            if not f.cancelled() and (unntak := f.exception()) is not None:
+                logger.error(
+                    "Kjøringen av %r feilet etter tidsavbruddet.", filnavn, exc_info=unntak
+                )
+        finally:
+            laas.release()
+
+    oppgave.add_done_callback(ferdig)
+
+
+async def last_inn_datasett(
+    motor: AsyncEngine,
+    innhold: bytes,
+    filnavn: str,
+    laas: asyncio.Lock,
+    frist_s: float = SERVERFRIST_S,
+) -> Innlasting:
+    """Kjør pipelinen og lagre et godkjent datasett, én innlasting om gangen.
 
     Gir `(datasett_id, godkjent rapport)`, `(None, avvist rapport)` eller
-    `(None, feilet rapport)` med koden `kjoring` eller `uventet`.
+    `(None, feilet rapport)` med koden `opptatt`, `tidsavbrudd`, `kjoring` eller `uventet`.
     """
+    # `acquire` på en ledig lås gir ikke fra seg kontrollen, så sjekk og opptak er atomiske.
+    if laas.locked():
+        return Innlasting(None, feilet_rapport("opptatt", OPPTATT_MELDING))
+    await laas.acquire()
+    oppgave = asyncio.ensure_future(run_in_threadpool(pipeline.kjoer, innhold, filnavn))
     try:
-        resultat = await run_in_threadpool(pipeline.kjoer, innhold, filnavn)
+        # `asyncio.wait` avbryter aldri oppgaven, verken ved fristen eller når ruten avbrytes.
+        await asyncio.wait({oppgave}, timeout=frist_s)
+        if not oppgave.done():
+            logger.error("Kjøringen av %r gikk over fristen på %s s.", filnavn, frist_s)
+            return Innlasting(None, feilet_rapport("tidsavbrudd", TIDSAVBRUDD_MELDING))
+        resultat = oppgave.result()
         if isinstance(resultat, Valideringsrapport):
             return Innlasting(None, resultat)
         if _ikke_endelige_verdier(resultat):
@@ -130,4 +192,9 @@ async def last_inn_datasett(motor: AsyncEngine, innhold: bytes, filnavn: str) ->
     except Exception:
         logger.exception("Uventet feil ved innlasting av %r.", filnavn)
         return Innlasting(None, feilet_rapport("uventet", UVENTET_MELDING))
+    finally:
+        if oppgave.done():
+            laas.release()
+        else:
+            _slipp_naar_ferdig(oppgave, laas, filnavn)
     return Innlasting(datasett_id, resultat.rapport)

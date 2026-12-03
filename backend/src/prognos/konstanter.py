@@ -16,3 +16,9 @@ SKJEMAVERSJON: int = 2
 GAMMELT_SKJEMA_MELDING: str = (
     "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
 )
+
+# Serverfristen for én innlasting i sekunder (AD-10). Klienten gir opp etter 120 s.
+SERVERFRIST_S: float = 110
+
+# Største fil som godtas i byte (beslutningsloggen 2026-12-03).
+MAKS_FILSTOERRELSE: int = 10 * 1024 * 1024

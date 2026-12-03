@@ -638,7 +638,7 @@ slik at «Ingenting er lagret» alltid er sant, og to kjøringer aldri konkurrer
 
 **Given** at en innlasting allerede pågår
 **When** en ny `POST /api/datasets` kommer
-**Then** svarer backend straks `409 {rapport}` med status `feilet`, koden `opptatt` og meldingen «En annen opplasting pågår allerede. Vent til den er ferdig, og prøv igjen.»
+**Then** svarer backend straks `409 {rapport}` med status `feilet`, koden `opptatt` og meldingen «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.»
 **And** låsen er en prosessvid `asyncio.Lock` som tas før pipelinen starter
 
 **Given** at serverfristen har gått ut, men pipelinetråden fortsatt kjører
@@ -1197,7 +1197,7 @@ Som Kari,
 vil jeg kunne velge et lagret datasett, laste opp en ny fil og se valideringsrapporten rett under topplinjen,
 slik at jeg vet om fila ble godkjent, og hva jeg må rette hvis den ble avvist.
 
-**Dekker:** FR-18 · FR-1 (fullfører: opplasting fra topplinjen) · FR-3 (visning av feillisten) · FR-6 (gjenåpning i dashbordet) · UJ-1 · UJ-2 · UJ-4 · UX-DR7 · UX-DR8 · UX-DR9 · UX-DR10 · UX-DR11 (delvis: *Fil avvist* og «Lukk») · UX-DR21 · UX-DR22 (delvis: *Datasett byttes*) · UX-DR25 (delvis: fokus etter kjøring og etter «Lukk») · AD-12
+**Dekker:** FR-18 · FR-1 (fullfører: opplasting fra topplinjen) · FR-3 (visning av feillisten) · FR-6 (gjenåpning i dashbordet) · UJ-1 · UJ-2 · UJ-4 · UX-DR7 · UX-DR8 · UX-DR9 · UX-DR10 · UX-DR11 (delvis: *Fil avvist* og «Lukk») · UX-DR21 · UX-DR22 (delvis: *Datasett byttes*) · UX-DR25 (delvis: fokus etter kjøring og etter «Lukk») · AD-12 · beslutningsloggen 2026-12-03 (filstørrelse)
 
 **Akseptansekriterier:**
 
@@ -1241,6 +1241,11 @@ slik at jeg vet om fila ble godkjent, og hva jeg må rette hvis den ble avvist.
 **And** «Lukk» er bygget slik at Story 6.3 kan bruke den for de andre røde variantene
 **And** etter «Lukk» får **Last opp CSV** fokus (UX-DR25)
 
+**Given** at Kari velger en fil som er større enn grensen (en konstant i frontend lik `MAKS_FILSTOERRELSE` = 10 485 760 byte)
+**When** fila er valgt
+**Then** sendes ingen forespørsel, og rapporten viser *Fil avvist* med meldingen «Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen.» ordrett
+**And** datasettvelgeren og resten av dashbordet viser fortsatt datasettet som var valgt før
+
 **Tester i storyen:**
 - Playwright: datasettvelgeren viser seed-datasettet med riktig format og er valgt.
 - Playwright: godkjent opplasting av en liten CSV gir lasteboks, nytt datasett valgt, sammenfoldet rapport og fokus på rapportoverskriften.
@@ -1250,6 +1255,7 @@ slik at jeg vet om fila ble godkjent, og hva jeg må rette hvis den ble avvist.
 - Playwright: bytte av datasett viser rapporten fra den opplastingen uten ny kjøring (UJ-4).
 - Playwright: «Lukk» etter avvist fil gir den godkjente rapporten igjen og fokus på **Last opp CSV**.
 - Playwright: lasteboksen har `role="status"`-teksten, og app-roten er `inert` under kjøring.
+- Playwright: en fil over 10 MB gir *Fil avvist* med meldingen ordrett, ingen forespørsel går til `/api/datasets`, og datasettvelgeren viser fortsatt datasettet som var valgt før.
 
 ### Story 6.3: Rapport ved feilet kjøring, opptatt tjeneste, tidsavbrudd og ingen kontakt
 
@@ -1267,14 +1273,19 @@ slik at jeg vet at ingenting er lagret, og hva jeg kan gjøre videre.
 **And** datasettvelgeren og resten av dashbordet viser fortsatt datasettet som var valgt før
 **And** fokus flyttes til rapportoverskriften
 
-**Given** et svar med koden `tidsavbrudd` fra backend, eller at klienten gir opp etter 120 s
+**Given** et svar `500 {rapport}` med koden `tidsavbrudd` fra backend (serverfristen på 110 s)
+**When** det kommer
+**Then** viser den røde rapporten samme overskrift og meldingen fra backend uendret: «Kjøringen tok for lang tid og ble stoppet. Ingenting er lagret.» (beslutningsloggen 2026-12-03)
+**And** sløret og lasteboksen forsvinner, og fokus flyttes til rapportoverskriften
+
+**Given** at klienten gir opp etter 120 s uten svar fra backend
 **When** det skjer
-**Then** viser den røde rapporten samme overskrift og teksten «Kjøringen tok mer enn to minutter og ble stoppet.»
+**Then** viser den røde rapporten samme overskrift og teksten «Kjøringen tok mer enn to minutter og ble stoppet.» fra EXPERIENCE.md
 **And** sløret og lasteboksen forsvinner, og fokus flyttes til rapportoverskriften
 
 **Given** et svar `409 {rapport}` med koden `opptatt`
 **When** det kommer
-**Then** viser den røde rapporten overskriften «Prognosen kunne ikke kjøres. Ingenting er lagret.» og teksten fra backend: «En annen opplasting pågår allerede. Vent til den er ferdig, og prøv igjen.»
+**Then** viser den røde rapporten overskriften «Prognosen kunne ikke kjøres. Ingenting er lagret.» og teksten fra backend: «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.»
 
 **Given** at `klient.ts` klassifiserer et svar som *Ingen kontakt med backend* (nettverksfeil, ikke JSON, skjemafeil eller 502/503/504)
 **When** det skjer ved opplasting, ved første innlasting eller når et datasett velges (UJ-4)
@@ -1292,7 +1303,7 @@ slik at jeg vet at ingenting er lagret, og hva jeg kan gjøre videre.
 
 **Tester i storyen:**
 - Playwright med `page.route`: 500 med `kjoring` gir riktig overskrift, meldingen fra backend uendret og fokus på overskriften.
-- Playwright med `page.route`: 500 med `tidsavbrudd` gir teksten for tidsavbrudd.
+- Playwright med `page.route`: 500 med `tidsavbrudd` gir meldingen fra backend uendret, ikke teksten om to minutter.
 - Vitest: klientens grense på 120 s gir klassifiseringen tidsavbrudd (med falske timere). Playwright viser teksten når svaret avbrytes.
 - Playwright med `page.route`: 409 gir teksten fra backend.
 - Playwright med `page.route`: nettverksfeil, 502 og et svar som ikke er JSON gir *Ingen kontakt* ved opplasting og ved bytte av datasett, med fokus på teksten.

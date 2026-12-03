@@ -56,6 +56,10 @@ describe("frontend-oppsett", () => {
     });
   });
 
+  it("proxyen slipper gjennom en fil på 10 MB pluss multipart-overhead", () => {
+    expect(nextConfig.experimental?.proxyClientMaxBodySize).toBe(11534336);
+  });
+
   it("Playwright gjenbruker aldri en kjørende server og bruker temp-database (AD-14)", () => {
     const servere = [playwrightConfig.webServer].flat();
     expect(servere).toHaveLength(2);

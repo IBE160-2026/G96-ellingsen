@@ -4,7 +4,7 @@
 
 ## Goal
 
-Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig valideringsrapport. Rapporten viser enten alle feilene med radnummer, eller en godkjenning med utfylte måneder, historikknivå og flagget *kort historikk*. Et godkjent datasett lagres i SQLite og kan hentes uendret etter omstart. Det syntetiske datasettet lastes inn automatisk når databasen er tom. Epicen lager den eneste innlastingsveien og alle de seks endepunktene. Epic 4 og 5 fyller senere inn prognose- og backtest-feltene i den samme pipelinen og det samme API-et, uten å lage en ny vei inn.
+Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig valideringsrapport. Rapporten viser enten alle feilene med radnummer, eller en godkjenning med utfylte måneder, historikknivå og flagget *kort historikk*. Et godkjent datasett lagres i SQLite og kan hentes uendret etter omstart. Det syntetiske datasettet lastes inn automatisk når databasen er tom. Epicen lager den eneste innlastingsveien og alle de seks endepunktene. Epic 4 og 5 fyller senere inn prognose- og backtest-feltene i den samme pipelinen og det samme API-et, uten å lage en ny vei inn. Status nå: 3.1–3.4 er `done`, og 3.5–3.7 gjenstår.
 
 ## Stories
 
@@ -20,6 +20,9 @@ Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig validering
 
 - **Format:** kolonnene `produkt_id`, `maaned` (`ÅÅÅÅ-MM`) og `antall` (heltall ≥ 0). Ekstra kolonner ignoreres. Fila leses som UTF-8 med eller uten BOM. Skilletegnet (komma eller semikolon) gjenkjennes fra overskriften. Samme innhold med komma og med semikolon gir identisk salgshistorikk (F13). `12,5` i en semikolonfil gir heltallsfeilen.
 - **Validering:** én feil avviser hele fila. Da lagres ingenting, og **alle** feilene listes med radnummer. Radnummeret er linjenummeret, og overskriften er linje 1. Duplikater nevner begge radnumrene. `"001"` og `"1"` er ulike produkter.
+  - Mangler en påkrevd kolonne, sjekkes radene likevel: `mangler_kolonne` først, så radfeil for kolonnene som finnes. Kolonnen som mangler, gir ingen radfeil, og duplikatsjekken hoppes over uten `produkt_id` eller `maaned`. `tegnkoding` og `skilletegn` stopper fortsatt lesingen.
+  - I tillegg til regexene: `antall` har høyst 9 tegn («Rad {r}: antall kan ha høyst 9 sifre», kode `antall_ugyldig`), og året i `maaned` er 1900 eller senere («Rad {r}: året i maaned må være 1900 eller senere», kode `maaned_format`). Sjekkes bare når regexen er oppfylt.
+- **Filstørrelse (3.5):** `MAKS_FILSTOERRELSE = 10 * 1024 * 1024` i `konstanter.py`. En større fil avvises før pipelinen med `{rapport}` og norsk melding, og ingenting lagres. Backend leser høyst grensen + 1 byte. Kode, statuskode og ordrett melding fastsettes i speccen for 3.5. `experimental.proxyClientMaxBodySize` i `next.config.ts` settes over grensen pluss multipart-overhead, fordi Next-proxyen ellers avkorter kroppen ved nøyaktig 10 485 760 byte og gir `ugyldig_forespoersel`.
 - **Utfylling (F14):** manglende måneder fra produktets første måned til og med siste måned i datasettet fylles med 0 og merkes `utfylt`. Hvert produkt med utfylte måneder gir én advarsel.
 - **Historikknivå (F5):** lengden telles etter utfylling med begge endepunktene. Under 12 måneder gir `ingen`, 12–23 gir `sesongnaiv` og 24 eller mer gir `ets`. `ingen` og `sesongnaiv` flagges med *kort historikk*. Rapporten viser antall produkter per nivå. Grensetestene er 11/12, 17/18, 23/24 og 29/30.
 - **Lagring (FR-6, F11, NFR-3):** API-svarene er like før og etter omstart. Gjenåpning kjører ikke pipelinen. Samme fil lastet opp to ganger gir to datasett, og ingenting overskrives.
@@ -79,7 +82,8 @@ Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig validering
   - Primærnøklene er sammensatte og starter med (`datasett_id`, `produkt_id`).
   - Skjemaendringer øker `SKJEMAVERSJON`. Versjonsvakten kjører før `create_all` og stopper backend ved gammelt skjema med en fast norsk melding. Ingen Alembic.
 - **API (Pydantic i `api/skjema.py` er kontrakten):**
-  - `POST /api/datasets` (multipart, feltet `fil`) svarer `201 {datasett_id, rapport}`, `422 {rapport}`, `500 {rapport}` eller `409 {rapport}`. Globale unntakshåndterere gir alle POST-svar formen `{rapport}`, også valideringsfeil i forespørselen.
+  - `POST /api/datasets` (multipart, feltet `fil`) svarer `201 {datasett_id, rapport}`, `422 {rapport}` (avvist), `500 {rapport}` (`kjoring`, `uventet`, `tidsavbrudd`) eller `409 {rapport}` (`opptatt`, meldingen «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.»).
+  - En forespørsel som ikke kan tolkes (manglende `fil`, ikke multipart, `HTTPException` under 500), gir **400** `{rapport}` med `ugyldig_forespoersel` og «Forespørselen må inneholde en CSV-fil i feltet «fil».». Dette avviker bevisst fra tabellen i arkitekturen. Andre ruter gir 422 `{detail}` på norsk.
   - `GET /api/datasets` gir en liste sortert nyeste først på `opplastet` og deretter `id`.
   - `GET /api/datasets/{id}` gir `{id, filnavn, opplastet, skilletegn, siste_maaned, rapport, sammendrag}`.
   - `GET …/products` gir produktene sortert på `rang`.

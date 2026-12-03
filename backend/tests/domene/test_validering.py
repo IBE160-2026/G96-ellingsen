@@ -263,6 +263,7 @@ def test_ac_rapportskjemaet_har_feltene_fra_ad8() -> None:
         "maaned_format",
         "antall_ugyldig",
         "duplikat",
+        "fil_for_stor",
         "kjoring",
         "tidsavbrudd",
         "opptatt",

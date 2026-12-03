@@ -574,3 +574,49 @@ Hele triagen står i spesifikasjonen.
 - [Spesifikasjon for Story 3.4](../_bmad-output/implementation-artifacts/spec-3-4-opplasting-gjennom-api-et-med-lagring-i-en-transaksjon.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/978-2026-12-03-09-22-31-story-3-4-opplasting.md](../.logs/mathias-ellingsen/978-2026-12-03-09-22-31-story-3-4-opplasting.md)
+
+## 2026-12-03 — Story 3.5: Én opplasting om gangen og serverfrist
+
+**Økt:** Bygget Story 3.5 med `/bmad-build` (Claude Code). En subagent kompilerte konteksten for Epic 3 på nytt, en annen implementerte, og tre uavhengige reviewere gikk gjennom diffen. Jeg ba på forhånd om at tegnsettregelen fra retroen for Epic 2 og grensen på 10 MB med `proxyClientMaxBodySize` ble tatt med. I planleggingen avgjorde jeg tre spørsmål:
+- En fil over 10 MB gir status `avvist`, HTTP 413 og den nye koden `fil_for_stor`.
+- Serverfristen har en egen melding: «Kjøringen tok for lang tid og ble stoppet. Ingenting er lagret.»
+- Proxygrensen er 11 MB, og Story 6.2 skal sjekke filstørrelsen i frontend før opplasting.
+
+Ved godkjenningen la jeg til to krav med egne tester: helse og GET skal svare mens en opplasting kjører, og låsen skal slippes etter alle fem utfallene.
+
+**Hva KI-en gjorde:**
+- La en `asyncio.Lock` i `app.state` og en frist som kan sendes inn til `lag_app`, slik at testene kan bruke 0,2 s uten miljøvariabler.
+- Skrev om `last_inn_datasett`: den svarer straks `opptatt` hvis låsen er tatt, og venter på pipelinen med `asyncio.wait`. Ved tidsavbrudd forkastes resultatet. Låsen holdes til tråden er ferdig, og et sent unntak logges med stakk.
+- Ruten leser høyst 10 MB + 1 byte og gir 413 før låsen tas.
+- Satte `proxyClientMaxBodySize` i `next.config.ts` og la til Playwright-tester gjennom proxyen: nøyaktig 10 MB gir 201, og én byte mer gir 413 med meldingen ordrett.
+- Viste at hver ny AC-test kunne bli rød, med mutasjoner av koden og av proxygrensen (R2).
+
+**Valg KI-en tok, som jeg godtok:**
+- Låsen ligger i `app.state` og ikke i en modulvariabel, fordi pytest-asyncio gir hver test sin egen event-loop.
+- `asyncio.wait` i stedet for `wait_for` med `shield`, fordi den aldri avbryter oppgaven, og fordi en `TimeoutError` fra pipelinen ikke kan forveksles med fristen.
+
+**Review:** 18 funn fra tre lag. 4 ble rettet:
+- en test der ruten avbrytes mens pipelinen kjører
+- en Playwright-test for nøyaktig 10 MB gjennom proxyen
+- avviket fra AD-8 er ført i beslutningsloggen
+- testlinjen i Story 6.2 sjekker også at valgt datasett beholdes
+
+Resten ble avvist med begrunnelse i speccen.
+
+**Funn som førte til en beslutning:**
+- Blind Hunter viste at Kari etter et tidsavbrudd får «En annen opplasting pågår allerede», selv om det bare er hennes egen forkastede kjøring som går. Jeg endret 409-meldingen til «En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen.». Testen ble endret først og var rød mot den gamle koden.
+- Reviewen viste at Starlette spooler hele kroppen til disk før ruten leser den. Jeg godtok det, fordi backend bare lytter på 127.0.0.1.
+- Begge tekstene for tidsavbrudd beholdes: backend-meldingen ved serverfristen og EXPERIENCE-teksten bare når klientens grense på 120 s slår inn. Story 6.3 er rettet slik at de skilles.
+
+Alle tre beslutningene er ført i beslutningsloggen eller i `epics.md`.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv, og de var grønne.
+
+**Åpne punkter:**
+- AD-8 og AD-9 i ARCHITECTURE-SPINE.md oppdateres samlet med `bmad-correct-course` etter Epic 3. Det gjelder 400 fra Story 3.4, og 413 og `avvist` fra skallet i Story 3.5.
+- 409-teksten i EXPERIENCE.md må oppdateres gjennom riktig workflow.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.5](../_bmad-output/implementation-artifacts/spec-3-5-en-opplasting-om-gangen-og-serverfrist.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/977-2026-12-03-10-12-24-story-3-5-laas-frist-og-filstoerrelse.md](../.logs/mathias-ellingsen/977-2026-12-03-10-12-24-story-3-5-laas-frist-og-filstoerrelse.md)

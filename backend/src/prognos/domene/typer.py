@@ -16,6 +16,7 @@ Feilkode = Literal[
     "maaned_format",
     "antall_ugyldig",
     "duplikat",
+    "fil_for_stor",
 ]
 Skallkode = Literal["kjoring", "tidsavbrudd", "opptatt", "ugyldig_forespoersel", "uventet"]
 
