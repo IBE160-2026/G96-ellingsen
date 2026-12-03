@@ -1364,6 +1364,10 @@ slik at jeg bruker tiden min der prognosen er svak og finner et bestemt produkt 
 **When** bredden er 1024 px eller mer
 **Then** er listen sticky under topplinjen, har bredden 300 px (260 px ved 1024–1279 px) og scroller for seg selv
 
+**Given** et datasett med produktene `P/1`, `P 1` og `Kjøttboller`
+**When** Kari velger hvert av dem i listen
+**Then** går forespørselen gjennom Next-proxyen med `produkt_id` kodet med `encodeURIComponent` (`P%2F1`, `P%201`, `Kj%C3%B8ttboller`), og produktdetaljen som hentes, har nøyaktig den samme `produkt_id` (AD-9, Story 3.6, Mathias 2026-12-03)
+
 **Tester i storyen:**
 - Playwright: rekkefølgen i listen er lik `rang` fra API-et for seed-datasettet, og de flaggede står øverst.
 - Playwright: første rad er valgt etter innlasting.
@@ -1374,6 +1378,7 @@ slik at jeg bruker tiden min der prognosen er svak og finner et bestemt produkt 
 - Playwright: bytte av datasett gir `aria-busy="true"` på listen til produktene er kommet.
 - Playwright: *Søk uten treff* og «Tøm søk».
 - Playwright: flagget har ikon og tekst, og ikonet er `aria-hidden`.
+- Playwright: et opplastet datasett med `P/1`, `P 1` og `Kjøttboller`. Valg av hvert produkt gir 200 fra `/api/datasets/{id}/products/…` gjennom proxyen på port 3000, med den samme `produkt_id` i svaret. Testen skal ha vært rød, for eksempel uten `encodeURIComponent` (R2).
 
 ### Story 6.5: Graf med historikk, prognose og spenn
 

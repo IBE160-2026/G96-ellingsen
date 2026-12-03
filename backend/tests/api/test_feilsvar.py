@@ -129,9 +129,10 @@ async def test_uventet_unntak_paa_get_gir_norsk_detail(
     assert str(_feilpost(caplog).exc_info[1]) == "krasj i GET"
 
 
-async def test_get_paa_opplastingsstien_gir_fortsatt_norsk_405(
+async def test_delete_paa_opplastingsstien_gir_fortsatt_norsk_405(
     testklient: httpx.AsyncClient,
 ) -> None:
-    svar = await testklient.get("/api/datasets")
+    # Story 3.6 la til GET på stien, så DELETE brukes for å få 405.
+    svar = await testklient.delete("/api/datasets")
     assert svar.status_code == 405
     assert svar.json() == {"detail": "Metoden er ikke tillatt for denne ressursen."}

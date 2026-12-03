@@ -1,17 +1,38 @@
-"""Opplasting av datasett (AD-9, AD-10)."""
+"""Opplasting og lesing av datasett (AD-9, AD-10).
+
+Lesingen kjører aldri pipelinen og tar aldri innlastingslåsen (Story 3.6).
+"""
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, Request, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import JSONResponse
 
 from prognos.api.feil import OPPLASTING_STI
-from prognos.api.skjema import OpplastingSvar, RapportSvar
+from prognos.api.skjema import (
+    Backtest,
+    DatasettElement,
+    DatasettSvar,
+    HistorikkPunkt,
+    OpplastingSvar,
+    ProduktDetaljSvar,
+    ProduktElement,
+    RapportSvar,
+)
 from prognos.db.innlasting import FIL_FOR_STOR_MELDING, avvist_rapport, last_inn_datasett
+from prognos.db.lesing import (
+    hent_datasett,
+    hent_datasettliste,
+    hent_produkt,
+    hent_produktliste,
+)
 from prognos.domene.typer import Valideringsrapport
 from prognos.konstanter import MAKS_FILSTOERRELSE
 
 ruter = APIRouter()
+
+UKJENT_DATASETT_MELDING = "Fant ikke datasettet."
+UKJENT_PRODUKT_MELDING = "Fant ikke produktet."
 
 _RAPPORTSVAR: dict[int | str, dict[str, Any]] = {
     kode: {"model": RapportSvar} for kode in (400, 409, 413, 422, 500)
@@ -53,4 +74,55 @@ async def last_opp_datasett(
     return JSONResponse(
         status_code=_statuskode(rapport),
         content=RapportSvar(rapport=rapport).model_dump(mode="json"),
+    )
+
+
+# --- Lesing (Story 3.6) ------------------------------------------------------------
+
+
+@ruter.get(OPPLASTING_STI, response_model=list[DatasettElement])
+async def list_datasett(request: Request) -> list[DatasettElement]:
+    rader = await hent_datasettliste(request.app.state.motor)
+    return [DatasettElement.model_validate(d, from_attributes=True) for d in rader]
+
+
+@ruter.get(OPPLASTING_STI + "/{id}", response_model=DatasettSvar)
+async def hent_ett_datasett(request: Request, id: int) -> DatasettSvar:
+    datasett = await hent_datasett(request.app.state.motor, id)
+    if datasett is None:
+        raise HTTPException(404, detail=UKJENT_DATASETT_MELDING)
+    return DatasettSvar.model_validate(datasett, from_attributes=True)
+
+
+@ruter.get(OPPLASTING_STI + "/{id}/products", response_model=list[ProduktElement])
+async def list_produkter(request: Request, id: int) -> list[ProduktElement]:
+    produkter = await hent_produktliste(request.app.state.motor, id)
+    if produkter is None:
+        raise HTTPException(404, detail=UKJENT_DATASETT_MELDING)
+    return [ProduktElement.model_validate(p, from_attributes=True) for p in produkter]
+
+
+@ruter.get(OPPLASTING_STI + "/{id}/products/{produkt_id:path}", response_model=ProduktDetaljSvar)
+async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> ProduktDetaljSvar:
+    motor = request.app.state.motor
+    if await hent_datasett(motor, id) is None:
+        raise HTTPException(404, detail=UKJENT_DATASETT_MELDING)
+    funn = await hent_produkt(motor, id, produkt_id)
+    if funn is None:
+        raise HTTPException(404, detail=UKJENT_PRODUKT_MELDING)
+    p = funn.produkt
+    # Prognose, scenariototal og backtest fylles i Epic 4 og 5.
+    return ProduktDetaljSvar(
+        produkt_id=p.produkt_id,
+        historikklengde=p.historikklengde,
+        historikknivaa=p.historikknivaa,
+        prognosemodell=p.prognosemodell,
+        backtest_nivaa=p.backtest_nivaa,
+        dommer=p.dommer,
+        flagg_kort_historikk=p.flagg_kort_historikk,
+        flagg_ets_taper=p.flagg_ets_taper,
+        historikk=[HistorikkPunkt.model_validate(s, from_attributes=True) for s in funn.historikk],
+        prognose=[],
+        scenariototal=None,
+        backtest=Backtest(),
     )

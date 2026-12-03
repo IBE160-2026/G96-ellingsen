@@ -70,6 +70,8 @@ Backend-tester, fra `backend/`:
 uv run pytest
 ```
 
+Kjør kommandoen fra `backend/`, ikke fra rotmappa. Der finnes ingen `pyproject.toml`, så `uv run pytest` stopper med «Failed to spawn: pytest» og «program not found». Er backend-miljøet aktivert, starter pytest, men uten innstillingene i `backend/pyproject.toml`, og mange av testene feiler.
+
 Frontend-tester (Vitest), fra `frontend/`:
 
 ```

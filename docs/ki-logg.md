@@ -620,3 +620,42 @@ Alle tre beslutningene er ført i beslutningsloggen eller i `epics.md`.
 - [Spesifikasjon for Story 3.5](../_bmad-output/implementation-artifacts/spec-3-5-en-opplasting-om-gangen-og-serverfrist.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/977-2026-12-03-10-12-24-story-3-5-laas-frist-og-filstoerrelse.md](../.logs/mathias-ellingsen/977-2026-12-03-10-12-24-story-3-5-laas-frist-og-filstoerrelse.md)
+
+## 2026-12-03 — Story 3.6: Lese-endepunkter og gjenåpning etter omstart
+
+**Økt:** Bygget Story 3.6 med `/bmad-build` (Claude Code). En subagent kompilerte konteksten for Epic 3 på nytt, fordi `epics.md` var endret etter den. En annen subagent implementerte, og tre uavhengige reviewere gikk gjennom diffen. Speccen ble på om lag 2000 tokens, og jeg valgte å beholde den hel fordi storyen har ett mål. Ved godkjenningen krevde jeg at speccen dekket fire ting, hver med egen test:
+- `produkt_id` med spesialtegn som `/` virker i URL-en
+- ukjent datasett eller produkt gir norsk 404
+- F11 testes ved å starte appen på nytt mot samme databasefil
+- produktlisten er sortert på `rang`
+
+Jeg ba også om en kort merknad i README om at backend-testene må kjøres fra `backend/`.
+
+**Hva KI-en gjorde:**
+- La lesefunksjonene i en ny `db/lesing.py`. De bruker bare `select`, kjører aldri pipelinen og tar aldri låsen.
+- La svarmodellene etter AD-9 i `api/skjema.py`. `opplastet` sendes som ISO 8601 med `Z`. Detaljen har foreløpig `prognose: []`, `scenariototal: null` og `backtest` med `null` for begge modellene, til Epic 4 og 5 fyller dem.
+- La fire GET-ruter i `api/datasett.py`, med 404 «Fant ikke datasettet.» og «Fant ikke produktet.».
+- Skrev testene i to nye filer, `test_lesing.py` og `test_gjenaapning.py`. Hver ny test ble sett rød mot en mutasjon (R2).
+- Endret en eksisterende test som ventet 405 på `GET /api/datasets`, fordi ruten nå finnes. Den bruker `DELETE` i stedet.
+- Prøvde i PowerShell hva som skjer fra rotmappa før README-merknaden ble skrevet (R3).
+
+**Valg KI-en tok, som jeg godtok:**
+- En `id` som ikke er et heltall, gir som før 422 `{detail}` fra den felles håndtereren.
+- Frontend viser sin egen tekst ved 404, så backend-tekstene er korte og faste.
+
+**Review:** 16 funn fra tre lag, samlet i 12 punkter. 3 ble rettet:
+- En `id` utenfor SQLites heltallsområde ga 500 i stedet for 404. Det ble reprodusert før rettingen.
+- `opplastet` manglet brøkdelen når mikrosekundene var 0. Nå har den alltid seks siffer.
+- Produktdetaljen var bare verdisjekket for P-121, der en hardkodet `null` ville gitt riktig svar. Nå testes også P-101, og verdier satt med `sqlite3` (`dommer`, `flagg_ets_taper`, `liste_wape`) må komme uendret ut.
+
+Resten ble avvist med begrunnelse i speccen. Ingenting ble utsatt.
+
+**Funn som førte til en beslutning:** Testene sender `%2F` rett til backend, ikke gjennom Next-proxyen. Jeg la inn et akseptkriterium og en Playwright-test i Story 6.4 i `epics.md`: `produkt_id` med `%2F`, mellomrom og æøå skal virke gjennom proxyen.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv: 252 passed.
+
+**Åpne punkter:** Ingen nye. AD-8 og AD-9 i ARCHITECTURE-SPINE.md og 409-teksten i EXPERIENCE.md venter fortsatt på `bmad-correct-course` etter Epic 3.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.6](../_bmad-output/implementation-artifacts/spec-3-6-lese-endepunkter-og-gjenaapning-etter-omstart.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/976-2026-12-03-10-40-34-story-3-6-lese-endepunkter.md](../.logs/mathias-ellingsen/976-2026-12-03-10-40-34-story-3-6-lese-endepunkter.md)
