@@ -23,8 +23,10 @@ Bygge Story 3.6 med `bmad-build`: de fire GET-endepunktene etter AD-9, slik at K
 - **README** (*Tester*): merknaden forklarer hva som skjer fra rotmappa. Uten miljø gir det «Failed to spawn: pytest». Med miljøet aktivert starter pytest uten innstillingene fra `backend/`, og mange tester feiler. Atferden er prøvd i PowerShell (R3).
 - **Review runde 1:** tre funn ble rettet direkte: `id` som gir overflow (500 → 404), seks siffer for mikrosekunder, og tester av P-101 og av lagrede `dommer`, `flagg_ets_taper` og `liste_wape`. Ni funn ble avvist med begrunnelse, og ingen ble utsatt. Begrunnelsene står i triageloggen i speccen.
 - `uv run pytest` i PowerShell uten `PYTHONIOENCODING` gir 252 passed.
-- Speccen står som `done`, og storyen står som `review` i sprint-status.
+- Speccen står som `done`.
+- Etterpå kjørte Mathias testene selv (252 passed). Story 3.6 er satt til `done` i sprint-status, og det er lagt til en innførsel i `docs/ki-logg.md`.
+- `epics.md`, Story 6.4: nytt Given/When/Then og en ny Playwright-test i testlista. `produkt_id` med `%2F`, mellomrom og æøå skal virke gjennom Next-proxyen (Mathias 2026-12-03).
+- To punkter i `issues.md` er lukket (gjennomgangen av 3.6 og `%2F` gjennom proxyen).
 
 ### Åpne punkter
-- Gå gjennom Story 3.6 (står på `review`), sett den til `done` i sprint-status og legg til en innførsel i `docs/ki-logg.md`.
-- `%2F` i `produkt_id` er bare testet direkte mot backend, ikke gjennom Next-proxyen. Det må dekkes av en e2e-test i Epic 6.
+Ingen nye.
