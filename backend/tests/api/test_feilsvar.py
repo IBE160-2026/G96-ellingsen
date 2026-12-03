@@ -52,7 +52,7 @@ UVENTET = {
 
 
 def _app_med_testruter(db_sti: Path) -> FastAPI:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
 
     @app.get("/api/test-tall/{tall}")
     async def test_tall(tall: int) -> dict[str, int]:

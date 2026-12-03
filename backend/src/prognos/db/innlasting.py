@@ -163,14 +163,18 @@ async def last_inn_datasett(
     filnavn: str,
     laas: asyncio.Lock,
     frist_s: float = SERVERFRIST_S,
+    *,
+    vent: bool = False,
 ) -> Innlasting:
     """Kjør pipelinen og lagre et godkjent datasett, én innlasting om gangen.
 
     Gir `(datasett_id, godkjent rapport)`, `(None, avvist rapport)` eller
     `(None, feilet rapport)` med koden `opptatt`, `tidsavbrudd`, `kjoring` eller `uventet`.
+
+    `vent=True` (seed ved oppstart) venter på låsen i stedet for å svare `opptatt`.
     """
     # `acquire` på en ledig lås gir ikke fra seg kontrollen, så sjekk og opptak er atomiske.
-    if laas.locked():
+    if not vent and laas.locked():
         return Innlasting(None, feilet_rapport("opptatt", OPPTATT_MELDING))
     await laas.acquire()
     oppgave = asyncio.ensure_future(run_in_threadpool(pipeline.kjoer, innhold, filnavn))

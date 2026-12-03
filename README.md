@@ -60,7 +60,7 @@ Frontend, fra `frontend/`:
 npm run dev
 ```
 
-Åpne <http://localhost:3000>. Databasefila `backend/data/prognos.db` opprettes automatisk ved første oppstart. Helsesjekken svarer `{"status":"ok"}` på <http://localhost:3000/api/health> (gjennom frontend) og på <http://127.0.0.1:8000/api/health> (direkte).
+Åpne <http://localhost:3000>. Databasefila `backend/data/prognos.db` opprettes automatisk ved første oppstart. Det syntetiske datasettet `testdata/syntetisk.csv` lastes inn automatisk når databasen er tom, så appen har data å vise med en gang. Helsesjekken svarer `{"status":"ok"}` på <http://localhost:3000/api/health> (gjennom frontend) og på <http://127.0.0.1:8000/api/health> (direkte).
 
 ### Tester
 

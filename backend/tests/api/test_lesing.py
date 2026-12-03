@@ -377,7 +377,7 @@ async def test_id_som_ikke_er_heltall_gir_422(klient: httpx.AsyncClient, sti: st
 
 
 async def test_lesing_tar_ikke_laasen(db_sti: Path) -> None:
-    app: FastAPI = lag_app(db_sti)
+    app: FastAPI = lag_app(db_sti, seed_sti=None)
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as klient:

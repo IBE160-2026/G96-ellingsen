@@ -4,7 +4,7 @@
 
 ## Goal
 
-Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig valideringsrapport. Rapporten viser enten alle feilene med radnummer, eller en godkjenning med utfylte måneder, historikknivå og flagget *kort historikk*. Et godkjent datasett lagres i SQLite og kan hentes uendret etter omstart. Det syntetiske datasettet lastes inn automatisk når databasen er tom. Epicen lager den eneste innlastingsveien og alle de seks endepunktene. Epic 4 og 5 fyller senere inn prognose- og backtest-feltene i den samme pipelinen og det samme API-et, uten å lage en ny vei inn. Status nå: 3.1–3.5 er `done`, og 3.6–3.7 gjenstår.
+Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig valideringsrapport. Rapporten viser enten alle feilene med radnummer, eller en godkjenning med utfylte måneder, historikknivå og flagget *kort historikk*. Et godkjent datasett lagres i SQLite og kan hentes uendret etter omstart. Det syntetiske datasettet lastes inn automatisk når databasen er tom. Epicen lager den eneste innlastingsveien og alle de seks endepunktene. Epic 4 og 5 fyller senere inn prognose- og backtest-feltene i den samme pipelinen og det samme API-et, uten å lage en ny vei inn. Status nå: 3.1–3.6 er `done`, og bare 3.7 (seed ved første oppstart og UTF-8 i stderr) gjenstår.
 
 ## Stories
 
@@ -81,5 +81,6 @@ Kari skal kunne laste opp en CSV gjennom API-et og få en fullstendig validering
 - **Epic 2 → 3.3 og 3.7:** `syntetisk.csv` brukes som fasit for `per_nivaa` og som seed.
 - **Epic 1 → 3.7:** Playwright-testene fra Story 1.2 skal fortsatt starte, nå med seed.
 - **Epic 4 og 5:** utvider `pipeline.py`, tabellene (`prognose`, `backtest_*`), `sammendrag`, `rang` og produktdetaljen innenfor de samme endepunktene. Ingen ny innlastingsvei. FR-7 og FR-19 gjøres ferdige der.
-- **Epic 6:** frontend viser rapportmeldingene uendret (også 409-, 413- og tidsavbruddsteksten), velger visning bare ut fra lagrede felt, og Story 6.2 sjekker filstørrelsen i nettleseren med samme melding.
+- **Epic 6:** frontend viser rapportmeldingene uendret (også 409-, 413- og tidsavbruddsteksten), velger visning bare ut fra lagrede felt, og Story 6.2 sjekker filstørrelsen i nettleseren (konstant lik `MAKS_FILSTOERRELSE` = 10 485 760 byte) med samme melding, uten å sende noen forespørsel.
+- **3.6 → Story 6.4:** produktdetaljen hentes gjennom Next-proxyen med `produkt_id` kodet med `encodeURIComponent` (`P%2F1`, `P%201`, `Kj%C3%B8ttboller`), og svaret skal ha nøyaktig samme `produkt_id`. Ruten `{produkt_id:path}` fra 3.6 er backend-siden av dette, og Playwright-testen i 6.4 dekker proxyen.
 - **Åpne dokumentoppdateringer:** arkitekturspinen (AD-8, AD-9) og EXPERIENCE.md (409-teksten) er ikke oppdatert ennå. Det skal gjøres gjennom riktig BMAD-workflow, og til da gjelder beslutningsloggen.

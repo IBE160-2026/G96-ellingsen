@@ -33,6 +33,13 @@ def test_readme_har_versjonene(versjon: str) -> None:
     assert versjon in _readme()
 
 
+def test_readme_nevner_automatisk_innlasting() -> None:
+    # Story 3.7 (FR-25).
+    readme = _readme()
+    assert "lastes inn automatisk" in readme
+    assert "syntetisk.csv" in readme
+
+
 def test_env_example_finnes() -> None:
     tekst = (ROT / ".env.example").read_text(encoding="utf-8")
     assert "ingen miljøvariabler" in tekst

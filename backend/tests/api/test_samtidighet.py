@@ -126,7 +126,7 @@ def test_konstantene() -> None:
 async def test_ac_opptatt_svarer_straks_uten_aa_kalle_pipelinen(
     db_sti: Path, ventende: Ventende
 ) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         a = asyncio.create_task(_last_opp(klient))
         await _vent_paa(ventende.startet)
@@ -146,7 +146,7 @@ async def test_ac_opptatt_svarer_straks_uten_aa_kalle_pipelinen(
 
 
 async def test_lesing_og_helse_venter_ikke_paa_laasen(db_sti: Path, ventende: Ventende) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
 
     @app.get("/api/test-lesing")
     async def test_lesing() -> dict[str, str]:
@@ -177,7 +177,7 @@ async def test_lesing_og_helse_venter_ikke_paa_laasen(db_sti: Path, ventende: Ve
 async def test_tidsavbrudd_gir_500_og_holder_laasen_til_traaden_er_ferdig(
     db_sti: Path, ventende: Ventende
 ) -> None:
-    app = lag_app(db_sti, serverfrist_s=0.2)
+    app = lag_app(db_sti, serverfrist_s=0.2, seed_sti=None)
     async with _klient(app) as klient:
         svar = await _last_opp(klient)
         assert svar.status_code == 500
@@ -206,7 +206,7 @@ async def test_ac_unntak_etter_tidsavbrudd_logges_med_stakk(
     db_sti: Path, ventende: Ventende, caplog: pytest.LogCaptureFixture
 ) -> None:
     ventende.unntak = RuntimeError("sent unntak")
-    app = lag_app(db_sti, serverfrist_s=0.2)
+    app = lag_app(db_sti, serverfrist_s=0.2, seed_sti=None)
     async with _klient(app) as klient:
         svar = await _last_opp(klient)
         assert svar.status_code == 500
@@ -244,14 +244,14 @@ async def _neste_gir_201(app: FastAPI, klient: httpx.AsyncClient, db_sti: Path) 
 
 
 async def test_laasen_slippes_etter_godkjent(db_sti: Path) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         assert (await _last_opp(klient)).status_code == 201
         await _neste_gir_201(app, klient, db_sti)
 
 
 async def test_laasen_slippes_etter_avvist(db_sti: Path) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         svar = await _last_opp(klient, "produkt_id,maaned,antall\nP-1,2025-13,3\n".encode())
         assert svar.status_code == 422
@@ -269,7 +269,7 @@ async def test_laasen_slippes_etter_feilet(
     def kaster(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
         raise unntak
 
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         monkeypatch.setattr(pipeline, "kjoer", kaster)
         svar = await _last_opp(klient)
@@ -280,7 +280,7 @@ async def test_laasen_slippes_etter_feilet(
 
 
 async def test_laasen_slippes_etter_tidsavbrudd(db_sti: Path, ventende: Ventende) -> None:
-    app = lag_app(db_sti, serverfrist_s=0.2)
+    app = lag_app(db_sti, serverfrist_s=0.2, seed_sti=None)
     async with _klient(app) as klient:
         svar = await _last_opp(klient)
         assert svar.status_code == 500
@@ -294,7 +294,7 @@ async def test_laasen_slippes_etter_tidsavbrudd(db_sti: Path, ventende: Ventende
 async def test_laasen_holdes_og_slippes_etter_avbrutt_rute(
     db_sti: Path, ventende: Ventende
 ) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         a = asyncio.create_task(_last_opp(klient))
         await _vent_paa(ventende.startet)

@@ -23,7 +23,7 @@ SPESIELL = "produkt_id,maaned,antall\nP/1,2025-01,3\nKjøttboller,2025-02,4\n".e
 
 @asynccontextmanager
 async def _klient(db_sti: Path) -> AsyncIterator[httpx.AsyncClient]:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as k:

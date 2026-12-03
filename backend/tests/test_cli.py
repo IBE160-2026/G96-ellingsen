@@ -28,6 +28,9 @@ def test_main_bruker_oppgitt_db_og_port(
     cli.main(["--db", str(sti), "--port", "8011"])
 
     assert kall["app"].state.db_sti == sti
+    # Produksjonsveien seeder med standardfila (Story 3.7). Literal, ikke konstanten.
+    backend = Path(cli.__file__).resolve().parents[2]
+    assert kall["app"].state.seed_sti == backend.parent / "testdata" / "syntetisk.csv"
     assert kall["host"] == "127.0.0.1"
     assert kall["port"] == 8011
     assert not sti.exists()

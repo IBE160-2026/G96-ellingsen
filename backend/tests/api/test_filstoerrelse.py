@@ -111,7 +111,7 @@ def test_konstanten_er_10_mb() -> None:
 async def test_noeyaktig_grensen_godtas(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
-    async with _klient(lag_app(db_sti)) as klient:
+    async with _klient(lag_app(db_sti, seed_sti=None)) as klient:
         svar = await _last_opp(klient, _csv_paa(GRENSE))
     assert svar.status_code == 201
     assert svar.json()["rapport"]["status"] == "godkjent"
@@ -124,7 +124,7 @@ async def test_noeyaktig_grensen_godtas(
 async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
-    async with _klient(lag_app(db_sti)) as klient:
+    async with _klient(lag_app(db_sti, seed_sti=None)) as klient:
         svar = await _last_opp(klient, _csv_paa(GRENSE + 1))
     assert svar.status_code == 413
     assert svar.json() == FOR_STOR
@@ -136,7 +136,7 @@ async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
 async def test_ac_ruten_leser_hoeyst_grensen_pluss_1(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
-    async with _klient(lag_app(db_sti)) as klient:
+    async with _klient(lag_app(db_sti, seed_sti=None)) as klient:
         svar = await _last_opp(klient, _csv_paa(2 * GRENSE))
     assert svar.status_code == 413
     assert svar.json() == FOR_STOR
@@ -147,7 +147,7 @@ async def test_ac_ruten_leser_hoeyst_grensen_pluss_1(
 async def test_for_stor_fil_mens_laasen_er_tatt_gir_413(
     db_sti: Path, pipelinekall: list[str]
 ) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
         await app.state.innlastingslaas.acquire()
         try:

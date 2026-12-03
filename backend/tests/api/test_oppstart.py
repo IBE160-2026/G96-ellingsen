@@ -10,7 +10,7 @@ from prognos.oppstart import GammeltSkjemaFeil
 
 
 async def _start(db_sti: Path) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
     async with app.router.lifespan_context(app):
         pass
 

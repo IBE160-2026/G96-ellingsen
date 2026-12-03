@@ -26,7 +26,7 @@ async def test_feil_metode_gir_norsk_detail(klient: httpx.AsyncClient) -> None:
 
 
 async def test_egen_detail_fra_rute_beholdes(db_sti: Path) -> None:
-    app = lag_app(db_sti)
+    app = lag_app(db_sti, seed_sti=None)
 
     @app.get("/api/test-feil")
     async def test_feil() -> None:

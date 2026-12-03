@@ -26,6 +26,7 @@ Modell per måned:
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -223,6 +224,8 @@ def skriv_stort(ut: Path, seed: int, antall_produkter: int, antall_maaneder: int
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Windows skriver ellers cp1252 når stderr går til fil eller pipe.
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int, default=STANDARD_SEED)
     parser.add_argument("--mappe", type=Path, default=None)

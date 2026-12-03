@@ -1,6 +1,7 @@
 """Kommandolinje: `python -m prognos --db STI --port N` (AD-14)."""
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -20,6 +21,9 @@ def tolk_argumenter(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    # Windows skriver ellers cp1252 når stderr går til fil eller pipe (beslutningsloggen
+    # 2026-12-02). Først, så også argparse-feil kommer i UTF-8.
+    sys.stderr.reconfigure(encoding="utf-8")
     argumenter = tolk_argumenter(argv)
     uvicorn.run(lag_app(argumenter.db), host=STANDARD_VERT, port=argumenter.port)
 
