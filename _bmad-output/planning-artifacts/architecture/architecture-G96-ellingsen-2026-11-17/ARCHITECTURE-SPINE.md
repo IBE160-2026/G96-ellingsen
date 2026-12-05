@@ -24,7 +24,7 @@ companions:
 
 # Arkitekturspine: PROGNOS v1
 
-Dette dokumentet erstatter [arkitektur-utkast.md](../../../../.docs/planning-artifacts/architecture/arkitektur-utkast.md). Ved konflikt gjelder denne rekkefølgen: beslutningsloggen i [research-plan.md](../../../../docs/research/research-plan.md), så [prd.md](../../prds/prd-G96-ellingsen-2026-11-14/prd.md), så dette dokumentet. Faste tekster i grensesnittet eies av [EXPERIENCE.md](../../ux-designs/ux-G96-ellingsen-2026-11-14/EXPERIENCE.md). De nye feilmalene i AD-15 og teksten for 409 er ført inn i EXPERIENCE.md 2026-11-17. Avvikene fra Epic 3 (400, 413, `avvist` fra skallet og ny tekst for 409) er ført inn 2026-12-05 etter [sprint-change-proposal-2026-12-05.md](../../sprint-change-proposal-2026-12-05.md).
+Dette dokumentet erstatter [arkitektur-utkast.md](../../../../.docs/planning-artifacts/architecture/arkitektur-utkast.md). Ved konflikt gjelder denne rekkefølgen: beslutningsloggen i [research-plan.md](../../../../docs/research/research-plan.md), så [prd.md](../../prds/prd-G96-ellingsen-2026-11-14/prd.md), så dette dokumentet. Faste tekster i grensesnittet eies av [EXPERIENCE.md](../../ux-designs/ux-G96-ellingsen-2026-11-14/EXPERIENCE.md). De nye feilmalene i AD-15 og teksten for 409 er ført inn i EXPERIENCE.md 2026-11-17. Avvikene fra Epic 3 (400, 413, `avvist` fra skallet og ny tekst for 409) er ført inn 2026-12-05 etter [sprint-change-proposal-2026-12-05.md](../../sprint-change-proposal-2026-12-05.md). Presiseringene av AD-5 fra Epic 4 (NaN og inf i `rund_ikke_negativ`, unntak fra modellkallet) er ført inn samme dag etter [sprint-change-proposal-2026-12-05-ad5.md](../../sprint-change-proposal-2026-12-05-ad5.md).
 
 ## Design Paradigm
 
@@ -117,10 +117,12 @@ Pilene viser hvem som kan importere hvem. `domene/` importerer ingenting fra `ap
 - **Prevents:** At viste heltall gir en annen WAPE, dekning eller scenariototal enn den som vises når Kari regner etter, og to avrundingsvarianter.
 - **Rule:**
   - `domene/avrunding.py::rund_ikke_negativ(x: np.ndarray) -> np.ndarray[int64]` = `np.floor(np.maximum(x, 0) + 0.5)`. Den kalles på alle P10, P50 og P90 fra statsforecast, både i prognosen og i backtesten, rett etter at ikke-endelige verdier er sjekket (AD-1).
+  - `rund_ikke_negativ` sjekker også selv at verdiene er endelige. NaN eller inf gir `KjoringFeil`, ikke et meningsløst heltall (INT64_MIN). Formelen for endelige verdier er uendret, og sjekken hos kalleren (`modeller.etterbehandle`) står fortsatt først. Slik kan ingen kaller, heller ikke backtesten, få et negativt tall uten feil ved å glemme sjekken.
+  - Et unntak fra selve statsforecast-kallet, ikke bare NaN eller inf i resultatet, er også en kjøringsfeil: `500 {rapport}` med status `feilet` og koden `kjoring`, ikke `uventet` (AD-9). Hele stakken logges, og ingenting lagres (AD-2).
   - Etter dette steget finnes bare heltall. Alle videre beregninger bruker bare disse.
   - P10 ≤ P50 ≤ P90 sjekkes etter avrundingen (F2), og brudd er en kjøringsfeil.
   - Med nøyaktig 12 treningspunkter gir SeasonalNaive null bredde (P10 = P50 = P90). Det er akseptert, fordi disse punktene aldri inngår i *S*.
-  - Beslutningslogg: *Avrunding til heltall*.
+  - Beslutningslogg: *Avrunding til heltall*, og de to presiseringene fra 2026-12-05 (walkthrough-en av Story 4.1).
 
 ### AD-6: Modell, backtest og statsforecast-kall etter historikklengde. Én modul eier tabellen [ADOPTED]
 

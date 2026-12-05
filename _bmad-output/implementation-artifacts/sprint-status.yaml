@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-05-2026 17:53
+last_updated: 12-05-2026 18:30
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -56,7 +56,7 @@ development_status:
   3-7-syntetisk-datasett-ved-foerste-oppstart: done
   epic-3-retrospective: done
 
-  epic-4: in-progress
+  epic-4: done
   4-1-prognose-per-produkt-med-nullgrense-og-heltallsavrunding: done
   4-2-scenarioer-scenariototaler-og-kontroll-mot-fasiten: done
   4-3-prognose-og-scenarioer-i-opplastingen-og-i-api-et: done
@@ -157,12 +157,12 @@ action_items:
     action: "Oppdater AD-5 i ARCHITECTURE-SPINE.md med presiseringen om NaN og inf
       (rund_ikke_negativ gir KjoringFeil) via bmad-correct-course eller bmad-architecture"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md"
   - id: "epic-4-retro-item-12-forhandssjekk-av-backtesten-pa-syntetisk"
     epic: 4
     action: "Forhandssjekk av backtesten pa syntetiske data for speccene i Epic 5
       skrives, som pa uten_stoy.csv i 4.1"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md"
