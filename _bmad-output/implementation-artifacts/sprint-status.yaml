@@ -143,7 +143,7 @@ action_items:
     action: "Egen spec for UTF-8 i stdout i backend (sys.stdout.reconfigure i __main__.main),
       test sett rod (R2)"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md"
   - id: "epic-3-retro-item-10-foreslatt-agents-md-under-kjoring-og-ver"
     epic: 3

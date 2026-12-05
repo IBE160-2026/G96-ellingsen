@@ -717,3 +717,18 @@ Resten ble avvist med begrunnelse i speccen. Ingenting ble utsatt.
 **Kilder:**
 - [Retro-dokument](../_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/974-2026-12-05-15-26-22-retro-epic-3.md](../.logs/mathias-ellingsen/974-2026-12-05-15-26-22-retro-epic-3.md)
+
+## 2026-12-05 — UTF-8 i stdout i backend (opprydding etter Epic 3)
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på tiltak 2 fra retroen for Epic 3: backend skal skrive stdout i UTF-8, slik beslutningsloggen 2026-12-05 sier. Testen skal kjøre uten `-X utf8` og uten `PYTHONIOENCODING`, og den skal være sett feile først (R2).
+
+**Hva KI-en gjorde:** Skrev testen først og kjørte den før kodeendringen. Den feilet med byte `0xE5` for «å». Deretter la den inn `sys.stdout.reconfigure(encoding="utf-8")` i `__main__.main`, og da ble testen grønn. Reviewen ga 9 funn, og ett ble rettet: kommentaren i koden forklarer nå at loggoppsettet skriver til den samme stdout-strømmen. Resten ble avvist med begrunnelse i speccen.
+
+**Resultat:** Jeg kjørte selv testene, 265 bestått. Tiltaket er `done` i `sprint-status.yaml`, og punktene i `deferred-work.md` og `issues.md` er lukket.
+
+**Åpne punkter:** Ingen fra denne økten.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-epic-3-utf8-i-stdout-i-backend.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/972-2026-12-05-16-06-34-utf8-i-stdout-i-backend.md](../.logs/mathias-ellingsen/972-2026-12-05-16-06-34-utf8-i-stdout-i-backend.md)

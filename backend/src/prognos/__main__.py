@@ -21,9 +21,12 @@ def tolk_argumenter(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    # Windows skriver ellers cp1252 når stderr går til fil eller pipe (beslutningsloggen
-    # 2026-12-02). Først, så også argparse-feil kommer i UTF-8.
+    # Windows skriver ellers cp1252 når stderr eller stdout går til fil eller pipe
+    # (beslutningsloggen 2026-12-02 for stderr, 2026-12-05 for stdout). `reconfigure` endrer
+    # strømobjektet på stedet, så handleren fra `logging.basicConfig(stream=sys.stdout)` i
+    # `main.py` skriver også UTF-8. Først, så også argparse-feil kommer i UTF-8.
     sys.stderr.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
     argumenter = tolk_argumenter(argv)
     uvicorn.run(lag_app(argumenter.db), host=STANDARD_VERT, port=argumenter.port)
 
