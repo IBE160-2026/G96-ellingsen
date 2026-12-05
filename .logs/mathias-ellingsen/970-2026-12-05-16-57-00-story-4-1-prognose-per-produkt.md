@@ -21,6 +21,20 @@ Bygge Story 4.1 med `bmad-build`: prognose for 6 måneder per produkt med P10, P
 - `uv run pytest` i PowerShell uten `PYTHONIOENCODING`: 297 passed.
 - Specen har status `done`, og storyen står som `review` i sprint-status.yaml. De nye filene ble lagret med CRLF og er gjort om til LF.
 
+- Walkthrough-en (`bmad-walkthrough`) førte til fem avgjørelser fra Mathias, som er skrevet inn i den låste delen av specen og i Spec Change Log:
+  - `Prognosemaaned` beholdes.
+  - `lag_prognose` gir `KjoringFeil` ved hull, duplikater eller en serie som ikke slutter i `siste_maaned` (`_sjekk_serier`).
+  - `rund_ikke_negativ` kaster `KjoringFeil` ved NaN eller inf.
+  - Unntak fra statsforecast blir `kjoring`, og stakken logges. Dette bygges i 4.3.
+  - At resultatet kan avvike litt mellom maskiner, godtas.
+- De sju nye testene var røde før kodeendringen (R2). NaN-testen for `etterbehandle` matcher nå kolonnenavnet, slik at den egne sjekken der kan slå ut alene (9 røde uten den).
+- Dokumentert:
+  - to nye rader i beslutningsloggen (presisering av AD-5, og `kjoring` med stakk)
+  - et nytt akseptansekriterium og en ny test i Story 4.3 i `epics.md`
+  - avsnittet «Reproduserbarhet mellom maskiner» i `docs/research/teknisk.md`
+  - en `decided`-linje i `deferred-work.md`
+- Forhåndssjekk av ETS mot fasiten på `uten_stoy.csv` (P-125): det største avviket i P50 er 0,24 %. 5 %-testen blir i 4.2.
+- `uv run pytest` i PowerShell etter endringene: 304 passed.
+
 ### Åpne punkter
-- Unntak fra statsforecast i `lag_prognose` blir `uventet` og ikke `kjoring`. Det avgjøres i Story 4.3 (`deferred-work.md`).
 - Når Story 4.1 settes fra `review` til `done`, skal det inn en ny innførsel i `docs/ki-logg.md`.
