@@ -74,3 +74,5 @@
 - [x] 2026-12-05 [story-4-2-scenarioer](969-2026-12-05-17-21-50-story-4-2-scenarioer.md) — Story 4.2 står på `review`: walkthrough, sett `done` og skriv innførsel i `docs/ki-logg.md` (løst 2026-12-05)
 - [x] 2026-12-05 [story-4-3-prognose-i-opplastingen-og-api](968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md) — låst matriserad «Under 12 måneder» i spec 4.3 sier 200, men `POST` gir 201 (AD-9). Mathias avgjør om raden rettes til 201 (løst 2026-12-05: rettet til 201 i den låste delen og notert i Spec Change Log)
 - [x] 2026-12-05 [story-4-3-prognose-i-opplastingen-og-api](968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md) — Story 4.3 står på `review`: walkthrough, sett `done` og skriv innførsel i `docs/ki-logg.md` (løst 2026-12-05: Mathias testet selv, 4.3 er `done`, og innførselen er skrevet)
+- [ ] 2026-12-05 [retro-epic-4](967-2026-12-05-17-54-03-retro-epic-4.md) — forhåndssjekk av backtesten på syntetiske data før speccene for Epic 5 skrives (tiltak 2 i retroen for Epic 4)
+- [ ] 2026-12-05 [retro-epic-4](967-2026-12-05-17-54-03-retro-epic-4.md) — avgjør når Epic 4 settes til `done` (står som `in-progress` etter retroen)
