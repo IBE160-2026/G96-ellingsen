@@ -34,7 +34,9 @@ Bygge Story 4.1 med `bmad-build`: prognose for 6 måneder per produkt med P10, P
   - avsnittet «Reproduserbarhet mellom maskiner» i `docs/research/teknisk.md`
   - en `decided`-linje i `deferred-work.md`
 - Forhåndssjekk av ETS mot fasiten på `uten_stoy.csv` (P-125): det største avviket i P50 er 0,24 %. 5 %-testen blir i 4.2.
-- `uv run pytest` i PowerShell etter endringene: 304 passed.
+- `uv run pytest` i PowerShell etter endringene: 304 passed. Mathias kjørte også testene selv fra `backend/`, og alle var grønne.
+- Story 4.1 er satt til `done` i sprint-status.yaml. Innførselen i `docs/ki-logg.md` har forhåndssjekken, forbeholdene og avgjørelsene fra walkthrough-en. Arbeidet ligger i `931237f`.
 
 ### Åpne punkter
-- Når Story 4.1 settes fra `review` til `done`, skal det inn en ny innførsel i `docs/ki-logg.md`.
+- AD-5 i ARCHITECTURE-SPINE.md må oppdateres med presiseringen om NaN og inf, gjennom riktig BMAD-workflow (beslutningsloggen 2026-12-05).
+- `kjoring` for unntak fra statsforecast bygges i Story 4.3 (akseptansekriterium i `epics.md`).
