@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-05-2026 15:26
+last_updated: 12-05-2026 15:31
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -136,7 +136,7 @@ action_items:
     action: "bmad-correct-course etter Epic 3: AD-8/AD-9 i ARCHITECTURE-SPINE.md (400,
       413, skallet bygger avvist for fil_for_stor) og 409-teksten i EXPERIENCE.md"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md"
   - id: "epic-3-retro-item-9-egen-spec-for-utf-8-i-stdout-i-backend-s"
     epic: 3

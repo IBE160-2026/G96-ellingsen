@@ -7,7 +7,7 @@ paradigm: functional core, imperative shell (pipeline)
 scope: 'PROGNOS v1: backend (FastAPI + statsforecast + SQLite), frontend (Next.js-dashbord på én side), syntetisk datasett og generator'
 status: final
 created: '2026-11-17'
-updated: '2026-11-17'
+updated: '2026-12-05'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9]
 sources:
   - ../../prds/prd-G96-ellingsen-2026-11-14/prd.md
@@ -24,7 +24,7 @@ companions:
 
 # Arkitekturspine: PROGNOS v1
 
-Dette dokumentet erstatter [arkitektur-utkast.md](../../../../.docs/planning-artifacts/architecture/arkitektur-utkast.md). Ved konflikt gjelder denne rekkefølgen: beslutningsloggen i [research-plan.md](../../../../docs/research/research-plan.md), så [prd.md](../../prds/prd-G96-ellingsen-2026-11-14/prd.md), så dette dokumentet. Faste tekster i grensesnittet eies av [EXPERIENCE.md](../../ux-designs/ux-G96-ellingsen-2026-11-14/EXPERIENCE.md). De nye feilmalene i AD-15 og teksten for 409 er ført inn i EXPERIENCE.md 2026-11-17.
+Dette dokumentet erstatter [arkitektur-utkast.md](../../../../.docs/planning-artifacts/architecture/arkitektur-utkast.md). Ved konflikt gjelder denne rekkefølgen: beslutningsloggen i [research-plan.md](../../../../docs/research/research-plan.md), så [prd.md](../../prds/prd-G96-ellingsen-2026-11-14/prd.md), så dette dokumentet. Faste tekster i grensesnittet eies av [EXPERIENCE.md](../../ux-designs/ux-G96-ellingsen-2026-11-14/EXPERIENCE.md). De nye feilmalene i AD-15 og teksten for 409 er ført inn i EXPERIENCE.md 2026-11-17. Avvikene fra Epic 3 (400, 413, `avvist` fra skallet og ny tekst for 409) er ført inn 2026-12-05 etter [sprint-change-proposal-2026-12-05.md](../../sprint-change-proposal-2026-12-05.md).
 
 ## Design Paradigm
 
@@ -177,7 +177,8 @@ Pilene viser hvem som kan importere hvem. `domene/` importerer ingenting fra `ap
 
   Ansvaret er delt slik:
   - Kjernen bygger `godkjent` og `avvist`.
-  - Skallet bygger bare `feilet`, med én feil som har kode `kjoring`, `tidsavbrudd`, `opptatt`, `ugyldig_forespoersel` eller `uventet`.
+  - Unntaket er en fil som er større enn `MAKS_FILSTOERRELSE` (10 MB). Da bygger skallet `avvist` før låsen og pipelinen, med én feil som har kode `fil_for_stor`. `rader` er tom, og tellerne er 0. Beslutningslogg: 2026-12-03.
+  - Ellers bygger skallet bare `feilet`, med én feil som har kode `kjoring`, `tidsavbrudd`, `opptatt`, `ugyldig_forespoersel` eller `uventet`.
   - Backend skriver `melding` ferdig på norsk, og frontend viser den uendret.
 
   En godkjent rapport lagres som JSON i `datasett.rapport`. `GET /api/datasets/{id}` returnerer den som samme JSON-verdi. Advarsler sorteres på `produkt_id`, og månedene i dem stigende.
@@ -190,7 +191,7 @@ Pilene viser hvem som kan importere hvem. `domene/` importerer ingenting fra `ap
 
   | Endepunkt | Svar |
   |---|---|
-  | `POST /api/datasets` (multipart, felt `fil`) | `201 {datasett_id, rapport}` · `422 {rapport}` når status er `avvist` · `500 {rapport}` når status er `feilet` · `409 {rapport}` med koden `opptatt` |
+  | `POST /api/datasets` (multipart, felt `fil`) | `201 {datasett_id, rapport}` · `422 {rapport}` når status er `avvist` · `413 {rapport}` med status `avvist` og koden `fil_for_stor` når fila er større enn `MAKS_FILSTOERRELSE` · `400 {rapport}` med status `feilet` og koden `ugyldig_forespoersel` når forespørselen ikke kan tolkes (feltet `fil` mangler, eller kroppen er ikke multipart) · `409 {rapport}` med status `feilet` og koden `opptatt` · `500 {rapport}` når status er `feilet` ellers (`kjoring`, `tidsavbrudd`, `uventet`) |
   | `GET /api/datasets` | `[{id, filnavn, opplastet}]`, sortert på `opplastet` og deretter `id`, nyeste først |
   | `GET /api/datasets/{id}` | `{id, filnavn, opplastet, skilletegn, siste_maaned, rapport, sammendrag}` |
   | `GET /api/datasets/{id}/products` | `[{produkt_id, historikknivaa, backtest_nivaa, liste_wape, flagg_kort_historikk, flagg_ets_taper, rang}]`, sortert på `rang` |
@@ -200,7 +201,7 @@ Pilene viser hvem som kan importere hvem. `domene/` importerer ingenting fra `ap
   Regler for svarene:
   - Alle lister med måneder er sortert stigende på `maaned`. I detaljtabellen er kolonnen *Måned* lik `maaned`, altså måneden det prognoseres for. Baseline og ETS kobles på `maaned`, og sumraden bruker `metrikk`.
   - Frontend koder `produkt_id` med `encodeURIComponent`.
-  - Globale unntakshåndterere sørger for at **alle** svar fra `POST /api/datasets`, også `RequestValidationError` og uventede unntak, har formen `{rapport}` med norsk melding. Feil på GET gir `{detail}` med norsk tekst.
+  - Globale unntakshåndterere sørger for at **alle** svar fra `POST /api/datasets`, også `RequestValidationError` (400) og uventede unntak (500), har formen `{rapport}` med norsk melding. Feil på GET gir `{detail}` med norsk tekst. Beslutningslogg: 400 2026-12-02, 413 2026-12-03.
   - Pydantic-skjemaene i `api/skjema.py` er kontrakten. zod-skjemaene i `frontend/lib/api/skjema.ts` er en håndskrevet kopi, og en kontrakttest parser ekte svar fra backend med zod.
 
 ### AD-10: CPU-arbeid i trådpool, én opplasting om gangen [ADOPTED]
@@ -218,12 +219,12 @@ Pilene viser hvem som kan importere hvem. `domene/` importerer ingenting fra `ap
 - **Prevents:** CORS-oppsett, miljøvariabler, at opplastinger over 30 s brytes av Next-proxyen (standard 30 000 ms i next@16.4.6), og at appen henter noe fra nettet.
 - **Rule:**
   - Frontend kaller bare relative `/api/*`. Backend har ingen CORS, og ingen kode leser miljøvariabler.
-  - `next.config.ts` har en rewrite fra `/api/:path*` til den hardkodede adressen `http://127.0.0.1:8000/api/:path*`, og `experimental: { proxyTimeout: 130000, agentUpgrade: false }`. Klienten gir opp etter 120 s.
+  - `next.config.ts` har en rewrite fra `/api/:path*` til den hardkodede adressen `http://127.0.0.1:8000/api/:path*`, og `experimental: { proxyTimeout: 130000, agentUpgrade: false, proxyClientMaxBodySize: 11 * 1024 * 1024 }`. Klienten gir opp etter 120 s.
   - Next.js er låst til eksakt `16.4.6`, versjonen der disse opsjonene er verifisert i kildekoden. Å bytte versjon er en ny beslutning i beslutningsloggen. Beslutningslogg: *Next.js låst til 16.4.6*.
   - Next-telemetrien slås av i `predev` og `prebuild`.
   - Bare systemfonter brukes, så importen av `next/font/google` fra create-next-app-malen fjernes. Ingen CDN.
   - `next dev` sjekker selv versjonen mot registry.npmjs.org. Det kallet feiler stille uten nett og er ikke en del av appen. NFR-1 testes med nettverket koblet fra.
-  - Filer over 10 MB (proxygrensen) støttes ikke.
+  - Filer over 10 MB støttes ikke. Backend avviser dem med 413 (AD-9). Proxygrensen på 11 MB gjør at en fil litt over 10 MB når backend og får 413 med norsk melding. En fil over 11 MB når ikke backend, så frontend sjekker størrelsen før opplasting (Story 6.2). Beslutningslogg: 2026-12-03.
 
 ### AD-12: All datahenting i frontend går gjennom én klient og TanStack Query
 
