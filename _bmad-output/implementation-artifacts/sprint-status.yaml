@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-05-2026 15:31
+last_updated: 12-05-2026 16:30
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -46,7 +46,7 @@ development_status:
   2-2-stoeyfritt-kontrollprodukt-og-stort-datasett-for-svartid: done
   epic-2-retrospective: done
 
-  epic-3: in-progress
+  epic-3: done
   3-1-csv-leser-med-gjenkjenning-av-skilletegn: done
   3-2-validering-av-rader-med-fullstendig-feilliste: done
   3-3-utfylling-historikknivaa-og-godkjent-rapport: done
@@ -150,5 +150,5 @@ action_items:
     action: "Foreslatt: AGENTS.md under Kjoring og verifisering - backend-testene
       kjores fra backend/"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md"

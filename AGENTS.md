@@ -1,5 +1,5 @@
 <!-- bmad:context -->
-<!-- Verifisert 2026-11-18 mot 0a307b7. Styres av bmad-project-context; endringer inne i blokken erstattes ved refresh. Det du vil beholde, legger du utenfor markørene. -->
+<!-- Verifisert 2026-12-05 mot 3368705. Styres av bmad-project-context; endringer inne i blokken erstattes ved refresh. Det du vil beholde, legger du utenfor markørene. -->
 
 ## G96-ellingsen – PROGNOS
 
@@ -24,6 +24,10 @@ Regler fra retroen for Epic 1 (`_bmad-output/implementation-artifacts/epic-1-ret
 - **R2 – En test teller først når den er sett feile.** Før en akseptkriterietest regnes som bevis, skal den ha vært rød: brekk betingelsen eller bytt inn feil data. En sjekk som ikke kan slå ut, som `git status` mot en gitignored fil, er ikke bevis. Fasittester skal sammenligne med uavhengige konstanter, ikke med kodens egen output.
 - R3 – Kommandoer verifiseres i PowerShell. README anbefaler PowerShell. Nye kommandoer i en spec eller README kjøres der før storyen settes til `done`. Skallet i Claude Code arver `PYTHONIOENCODING=utf-8`, og det gjør ikke brukerens PowerShell. Kjør derfor `Remove-Item Env:PYTHONIOENCODING` i samme kall før testene, slik at skallet er likt brukerens.
 
+Regel fra retroen for Epic 3 (`_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md`):
+
+- Strider et reviewfunn mot den låste delen av speccen (`<frozen-after-approval>`), skal det legges fram for Mathias med begrunnelse. Det skal ikke avvises fordi teksten er låst. Låste tekster kan også være feil: 409-teksten i Story 3.5 ble avvist i reviewen og måtte endres etterpå.
+
 ## Hvor ting er
 
 - Bindende arkitektur (AD-1–AD-15): `_bmad-output/planning-artifacts/architecture/architecture-G96-ellingsen-2026-11-17/ARCHITECTURE-SPINE.md`
@@ -31,6 +35,7 @@ Regler fra retroen for Epic 1 (`_bmad-output/implementation-artifacts/epic-1-ret
 
 ## Kjøring og verifisering
 
+- Kjør alltid backend-testene fra `backend/` (`cd backend; uv run pytest`). Fra rotmappa feiler `uv run pytest` enten med «Failed to spawn: pytest», eller så kjører den uten innstillingene i `backend/pyproject.toml`. Da feiler mange tester av grunner som ikke har med koden å gjøre.
 - Stopp backend og frontend før `npx playwright test`. Den starter begge selv på port 8000 og 3000 mot en midlertidig database, og stopper med «already used» hvis en port er tatt.
 
 <!-- /bmad:context -->
