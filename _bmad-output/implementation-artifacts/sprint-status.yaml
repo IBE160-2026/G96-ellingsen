@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-03-2026 10:58
+last_updated: 12-05-2026 12:00
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -53,7 +53,7 @@ development_status:
   3-4-opplasting-gjennom-api-et-med-lagring-i-en-transaksjon: done
   3-5-en-opplasting-om-gangen-og-serverfrist: done
   3-6-lese-endepunkter-og-gjenaapning-etter-omstart: done
-  3-7-syntetisk-datasett-ved-foerste-oppstart: review
+  3-7-syntetisk-datasett-ved-foerste-oppstart: done
   epic-3-retrospective: optional
 
   epic-4: backlog
@@ -122,7 +122,7 @@ action_items:
       -X utf8 + encoding=utf-8), tegnkoding-test med ugyldige cp1252-bytes, eksplisitt
       encoding= i all fil-I/O"
     owner: "Mathias"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md"
   - id: "epic-2-retro-item-7-ved-spec-for-story-3-7-avgjor-om-backend"
     epic: 2

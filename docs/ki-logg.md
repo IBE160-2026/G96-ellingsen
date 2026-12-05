@@ -659,3 +659,43 @@ Resten ble avvist med begrunnelse i speccen. Ingenting ble utsatt.
 **Kilder:**
 - [Spesifikasjon for Story 3.6](../_bmad-output/implementation-artifacts/spec-3-6-lese-endepunkter-og-gjenaapning-etter-omstart.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/976-2026-12-03-10-40-34-story-3-6-lese-endepunkter.md](../.logs/mathias-ellingsen/976-2026-12-03-10-40-34-story-3-6-lese-endepunkter.md)
+
+## 2026-12-05 — Story 3.7: Syntetisk datasett ved første oppstart
+
+**Økt:** Bygget Story 3.7 med `/bmad-build` (Claude Code) 2026-12-03 og satte den til `done` 2026-12-05. En subagent kompilerte konteksten for Epic 3 på nytt, fordi `epics.md` var endret etter den. En annen subagent implementerte, og tre uavhengige reviewere gikk gjennom diffen. Ved godkjenningen av speccen gjorde jeg tre valg:
+- seedingen har to stoppmeldinger, én for manglende fil og én for et datasett som blir avvist eller feiler
+- speccen beholdes hel, selv om den er over 1600 tokens
+- en egen test skal vise at en ny oppstart mot en database med data ikke laster inn datasettet på nytt, med antall rader og `id`-er lest med `sqlite3` før og etter
+
+**Hva KI-en gjorde:**
+- La `seed_if_empty` og `SeedFeil` i `oppstart.py`. Rekkefølgen er versjonsvakt, `create_all` og så seed. Seedingen går gjennom `last_inn_datasett` med `vent=True` på den samme låsen som opplastingen.
+- La til `SEED_STI` i `konstanter.py` og `seed_sti` i `lag_app`. Tester som trenger tom database, sender `seed_sti=None`.
+- La `sys.stderr.reconfigure(encoding="utf-8")` først i `main()` i både `python -m prognos` og `testdata/generator.py`, slik beslutningsloggen bestilte 2026-12-02.
+- Skrev `tests/api/test_seed.py` med 9 tester og `tests/test_stderr.py`, som kjører begge programmene uten `-X utf8` og uten `PYTHONIOENCODING`/`PYTHONUTF8`. Hver ny test ble sett rød mot en mutasjon (R2), 12 mutasjoner i alt.
+- La én setning om automatisk innlasting i README, med en test som sjekker den.
+- Kjørte testene i PowerShell uten `PYTHONIOENCODING` (R3).
+
+**Valg KI-en tok, som jeg godtok:**
+- Sjekken for tom database ligger før låsen. Uvicorn tar ikke imot forespørsler før oppstarten er ferdig, så det kan ikke gi to datasett.
+- `app.state.seed_sti` ble lagt til, slik at testen for `__main__` kan se hvilken seedfil appen får. Det sto ikke i Code Map og ble derfor tatt med i reviewen (R1).
+
+**Review:** 13 punkter fra tre lag. 2 ble rettet:
+- En seedsti som er en mappe, ga rå `PermissionError` på Windows. Nå fanges `OSError`, og en ny test var rød med den gamle fangsten.
+- Seedingen brukte standardfristen i stedet for fristen appen får. Nå sender lifespan `app.state.serverfrist_s`.
+
+1 ble utsatt, og 10 ble avvist med begrunnelse i speccen.
+
+**Funn som førte til en beslutning:** Loggmeldingene fra backend går til stdout, som fortsatt skrives i cp1252 når den går til en pipe på Windows. Beslutningen fra 2026-12-02 gjaldt bare stderr. Jeg bestemte at backend også skal skrive stdout i UTF-8, og bestilte det som en del av oppryddingen etter Epic 3. Beslutningen er ført i beslutningsloggen.
+
+**Hva jeg fant ved egen kontroll:** Jeg kjørte testene selv (264 passed) og så at backend laster inn det syntetiske datasettet ved oppstart.
+
+**Annet:** Tiltaket `epic-2-retro-item-6` om tegnsettregelen er satt til `done`, fordi alle de fem speccene (3.1, 3.2, 3.4, 3.5 og 3.7) nå følger regelen.
+
+**Åpne punkter:**
+- UTF-8 i stdout bygges i oppryddingen etter Epic 3, med egen spec.
+- AD-8 og AD-9 i ARCHITECTURE-SPINE.md og 409-teksten i EXPERIENCE.md venter fortsatt på `bmad-correct-course` etter Epic 3.
+
+**Kilder:**
+- [Spesifikasjon for Story 3.7](../_bmad-output/implementation-artifacts/spec-3-7-syntetisk-datasett-ved-foerste-oppstart.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/975-2026-12-03-10-58-29-story-3-7-seed-og-utf8-stderr.md](../.logs/mathias-ellingsen/975-2026-12-03-10-58-29-story-3-7-seed-og-utf8-stderr.md)

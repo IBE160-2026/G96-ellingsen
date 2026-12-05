@@ -16,3 +16,4 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-syntetisk-datasett-ved-foerste-oppstart.md`
   summary: Loggmeldingene fra backend (`logging.basicConfig(stream=sys.stdout)`) skrives fortsatt i ANSI-tegnsettet (cp1252) når stdout går til en fil eller pipe på Windows, også kopiene av AD-13-meldingen og stoppmeldingene for seed.
   evidence: Funnet i reviewen av Story 3.7. Beslutningen fra 2026-12-02 gjelder bare stderr, og stoppmeldingene når stderr gjennom uvicorns traceback. Mulig tiltak er `sys.stdout.reconfigure(encoding="utf-8")` i `__main__.main`, men det må bestilles først (R1).
+  decided: 2026-12-05. Mathias: backend skriver også stdout i UTF-8 med `sys.stdout.reconfigure(encoding="utf-8")` i `__main__.main` (beslutningsloggen i `docs/research/research-plan.md`). Bestilt som en del av oppryddingen etter Epic 3, med egen spec.
