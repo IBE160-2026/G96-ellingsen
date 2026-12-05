@@ -815,3 +815,20 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-4-3-prognose-og-scenarioer-i-opplastingen-og-i-api-et.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md](../.logs/mathias-ellingsen/968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md)
+
+## 2026-12-05 — Retrospektiv for Epic 4
+
+**Økt:** Kjørte `/bmad-retrospective` (Claude Code) på Epic 4. Jeg ba om en kort retro med vekt på forhåndssjekken på `uten_stoy.csv`, feilen i den låste teksten i 4.3 og avgjørelsene fra walkthrough-en av 4.1. Epic 4 skulle ikke settes til `done` ennå. KI-en leste speccene, beslutningsloggen, `deferred-work.md`, sesjonsloggene og `issues.md`, og kjørte testene i PowerShell uten `PYTHONIOENCODING`.
+
+**Hva retroen fant:**
+- **Forhåndssjekken:** ETS mot fasiten på `uten_stoy.csv` ble kjørt allerede i 4.1, med et største avvik på 0,24 %. Da 5 %-testen ble spesifisert i 4.2, visste vi derfor at den ville bli grønn uten at noe måtte justeres (SM-C1). Testen ble likevel sett rød med grensen 0,1 % og med sesongnaiv. Grepet bør gjentas før backtesten i Epic 5.
+- **Den låste teksten i 4.3:** matriseraden «Under 12 måneder» sa 200, men AD-9 sier 201. Avviket ble lagt fram for meg i stedet for å bli avvist fordi teksten var låst, og jeg rettet raden. Regelen fra retroen for Epic 3 virket altså første gang den ble prøvd.
+- **Walkthrough-en av 4.1:** fem avgjørelser (`Prognosemaaned` beholdes, `KjoringFeil` ved hull, duplikater eller feil sluttmåned, `KjoringFeil` ved NaN eller inf, `kjoring` med stakk for unntak fra statsforecast, og at små avvik mellom maskiner godtas). Alle er bygget og testet. AD-5 i arkitekturen er ennå ikke oppdatert med presiseringen om NaN og inf.
+
+**Resultat:** Dommen er *accepted-with-open-items*. Alle tre storyene er `done`, og 333 tester er grønne. To tiltak: oppdatere AD-5 gjennom riktig workflow, og en forhåndssjekk av backtesten før speccene for Epic 5. Epic 4 står fortsatt som `in-progress`.
+
+**Åpne punkter:** De to tiltakene. Når Epic 4 skal settes til `done`.
+
+**Kilder:**
+- [Retro-dokument](../_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/967-2026-12-05-17-54-03-retro-epic-4.md](../.logs/mathias-ellingsen/967-2026-12-05-17-54-03-retro-epic-4.md)
