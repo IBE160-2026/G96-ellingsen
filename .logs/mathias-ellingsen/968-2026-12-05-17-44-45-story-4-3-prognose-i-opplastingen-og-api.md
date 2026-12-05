@@ -27,7 +27,10 @@ Bygge Story 4.3 med `bmad-build`. Prognose og scenarioer skal kjøres ved opplas
 - **Gjennomgangen:** 13 funn. 3 er rettet (modelloppsettet inn i `try`, AD-9-testen på alle tre kolonnene, og at tilbakerullingstesten sjekker svaret og `IntegrityError`). 10 er avvist med begrunnelse. Ingenting er utsatt.
 - **Endring utenfor kartet:** to låsetester i `test_samtidighet.py` setter serverfristen tilbake til `SERVERFRIST_S` før den siste opplastingen, fordi den ekte pipelinen med prognose bruker mer enn 0,2 s.
 - 333 passed i PowerShell uten `PYTHONIOENCODING`. Speccen er `done`, og Story 4.3 står på `review` i `sprint-status.yaml`.
+- **Oppfølging samme dag:**
+  - Mathias rettet den låste matriseraden «Under 12 måneder» fra 200 til 201, og rettingen er notert i Spec Change Log.
+  - Han kjørte testene selv (333 passed) og så på P-101 og P-121 i API-et. Summene for P-101 (767, 839 og 911) stemmer med scenariototalen.
+  - Story 4.3 er satt til `done`, og innførselen er skrevet i `docs/ki-logg.md`. Epic 4 står som `in-progress` til retroen.
 
 ### Åpne punkter
-- Den låste matriseraden «Under 12 måneder» sier «godkjent (200, ingen feil)», men `POST` svarer 201 (AD-9), og testen sjekker 201. Mathias avgjør om raden skal rettes til 201 (regelen fra retroen for Epic 3).
-- Story 4.3 står på `review`. Gjenstår: walkthrough, `done` og ny innførsel i `docs/ki-logg.md`.
+Ingen.
