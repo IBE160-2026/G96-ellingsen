@@ -699,3 +699,21 @@ Resten ble avvist med begrunnelse i speccen. Ingenting ble utsatt.
 - [Spesifikasjon for Story 3.7](../_bmad-output/implementation-artifacts/spec-3-7-syntetisk-datasett-ved-foerste-oppstart.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/975-2026-12-03-10-58-29-story-3-7-seed-og-utf8-stderr.md](../.logs/mathias-ellingsen/975-2026-12-03-10-58-29-story-3-7-seed-og-utf8-stderr.md)
+
+## 2026-12-05 — Retrospektiv for Epic 3
+
+**Økt:** Kjørte `/bmad-retrospective` (Claude Code) på Epic 3. Jeg ba om en kort retro med vekt på avvikene fra arkitekturen (400, 413 og 409-teksten), lærdommen om å kjøre testene fra backend-mappa og kravet om UTF-8 i stdout. Epic 3 skulle ikke settes til `done` ennå. KI-en leste speccene, beslutningsloggen, `deferred-work.md`, sesjonsloggene og `issues.md`, og kjørte testene i PowerShell uten `PYTHONIOENCODING`.
+
+**Hva retroen fant:**
+- **Tre avvik fra arkitekturen**, alle bestemt av meg og ført i beslutningsloggen: 400 for `ugyldig_forespoersel` og 413 for `fil_for_stor` (ingen av dem står i AD-9, og etter AD-8 bygger bare kjernen `avvist`), og ny 409-tekst som erstatter teksten i EXPERIENCE.md. Planleggingsdokumentene er ikke oppdatert ennå.
+- **409-teksten** ble endret etter at reviewen hadde avvist funnet fordi teksten sto i den låste delen av speccen. Lærdommen er at reviewen bør legge slike funn fram for meg i stedet for å avvise dem.
+- **Testene fra rotmappa:** uten miljø stopper `uv run pytest`. Med miljøet aktivert kjører den uten innstillingene i `backend/pyproject.toml`, og mange tester feiler uten at det er feil i koden. README har fått en merknad, men `AGENTS.md` sier ikke noe om det.
+- **UTF-8 i stdout:** Epic 2 bestilte bare stderr, så stdout kom tilbake som et nytt funn i Story 3.7. Når et tegnsettkrav bestilles, bør det gjelde alle strømmene.
+
+**Resultat:** Dommen er *accepted-with-open-items*. Alle sju storyene er `done`, og 264 tester er grønne. Tre tiltak: én `bmad-correct-course` for AD-8, AD-9 og EXPERIENCE.md, en egen spec for UTF-8 i stdout, og et forslag om å skrive inn i `AGENTS.md` at backend-testene kjøres fra `backend/`. Epic 3 står fortsatt som `in-progress`.
+
+**Åpne punkter:** De tre tiltakene. Når Epic 3 skal settes til `done`.
+
+**Kilder:**
+- [Retro-dokument](../_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/974-2026-12-05-15-26-22-retro-epic-3.md](../.logs/mathias-ellingsen/974-2026-12-05-15-26-22-retro-epic-3.md)
