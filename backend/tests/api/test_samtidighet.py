@@ -112,7 +112,7 @@ def _antall_rader(db_sti: Path) -> dict[str, int]:
     with closing(sqlite3.connect(db_sti)) as forbindelse:
         return {
             t: forbindelse.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-            for t in ("datasett", "salg", "produkt")
+            for t in ("datasett", "salg", "produkt", "prognose")
         }
 
 
@@ -182,7 +182,7 @@ async def test_tidsavbrudd_gir_500_og_holder_laasen_til_traaden_er_ferdig(
         svar = await _last_opp(klient)
         assert svar.status_code == 500
         assert svar.json() == TIDSAVBRUDD
-        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
         # Tråden kjører fortsatt, så låsen er tatt.
         assert not ventende.ferdig.is_set()
@@ -195,8 +195,10 @@ async def test_tidsavbrudd_gir_500_og_holder_laasen_til_traaden_er_ferdig(
         await _vent_paa(ventende.ferdig)
         await _vent_til_ledig(app)
         # Det forkastede resultatet ble aldri skrevet.
-        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
+        # Story 4.3: den ekte pipelinen med prognose bruker mer enn 0,2 s.
+        app.state.serverfrist_s = prognos.konstanter.SERVERFRIST_S
         neste = await _last_opp(klient)
     assert neste.status_code == 201
     assert _antall_datasett(db_sti) == 1
@@ -288,6 +290,8 @@ async def test_laasen_slippes_etter_tidsavbrudd(db_sti: Path, ventende: Ventende
         ventende.slipp.set()
         await _vent_paa(ventende.ferdig)
         await _vent_til_ledig(app)
+        # Story 4.3: den ekte pipelinen med prognose bruker mer enn 0,2 s.
+        app.state.serverfrist_s = prognos.konstanter.SERVERFRIST_S
         await _neste_gir_201(app, klient, db_sti)
 
 
@@ -311,5 +315,5 @@ async def test_laasen_holdes_og_slippes_etter_avbrutt_rute(
         ventende.slipp.set()
         await _vent_paa(ventende.ferdig)
         await _vent_til_ledig(app)
-        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
         await _neste_gir_201(app, klient, db_sti)

@@ -25,7 +25,7 @@ from prognos.domene.typer import Kjoreresultat, Valideringsrapport
 from prognos.main import sett_opp_logging
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
-TABELLER = ("datasett", "salg", "produkt")
+TABELLER = ("datasett", "salg", "produkt", "prognose")
 
 TOMT_SAMMENDRAG = {
     "total_wape": {"sesongnaiv": None, "ets": None},
@@ -102,7 +102,7 @@ async def test_godkjent_gir_201_og_lagrer_alt(klient: httpx.AsyncClient, db_sti:
         "per_nivaa": {"ingen": 1, "sesongnaiv": 2, "ets": 21},
         "antall_kort_historikk": 3,
     }
-    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 789, "produkt": 24}
+    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 789, "produkt": 24, "prognose": 23 * 6}
 
     [rad] = _datasett(db_sti)
     assert rad["id"] == kropp["datasett_id"]
@@ -183,7 +183,12 @@ async def test_samme_fil_to_ganger_gir_to_datasett(
     andre = await _last_opp(klient, SYNTETISK.read_bytes())
     assert andre.status_code == 201
     assert andre.json()["datasett_id"] != foerste_id
-    assert _antall_rader(db_sti) == {"datasett": 2, "salg": 2 * 789, "produkt": 2 * 24}
+    assert _antall_rader(db_sti) == {
+        "datasett": 2,
+        "salg": 2 * 789,
+        "produkt": 2 * 24,
+        "prognose": 2 * 23 * 6,
+    }
     assert _alle_rader(db_sti, foerste_id) == foerste_rader
 
 
@@ -214,7 +219,7 @@ async def test_avvist_tegnkoding_gir_422_og_ingen_rader(
             "antall_kort_historikk": 0,
         }
     }
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_avvist_10_sifre_og_aar_1899(klient: httpx.AsyncClient, db_sti: Path) -> None:
@@ -229,7 +234,7 @@ async def test_avvist_10_sifre_og_aar_1899(klient: httpx.AsyncClient, db_sti: Pa
         },
         {"kode": "antall_ugyldig", "melding": "Rad 3: antall kan ha høyst 9 sifre", "rader": [3]},
     ]
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 # --- Feilet ---------------------------------------------------------------------
@@ -248,7 +253,7 @@ async def test_kjoringfeil_gir_500_kjoring_og_ingen_rader(
     svar = await _last_opp(klient, SYNTETISK.read_bytes())
     assert svar.status_code == 500
     assert svar.json() == KJORING
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
     [post] = [r for r in caplog.records if r.name == "prognos.db.innlasting"]
     assert post.levelno == logging.ERROR
@@ -271,7 +276,7 @@ async def test_ikke_endelig_wape_gir_500_kjoring_og_ingen_rader(
     svar = await _last_opp(klient, SYNTETISK.read_bytes())
     assert svar.status_code == 500
     assert svar.json() == KJORING
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 @pytest.mark.parametrize(
@@ -303,7 +308,7 @@ async def test_ikke_endelig_total_gir_500_kjoring(
     svar = await _last_opp(klient, SYNTETISK.read_bytes())
     assert svar.status_code == 500
     assert svar.json() == KJORING
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_uventet_unntak_gir_500_uventet_logget_og_ingen_rader(
@@ -319,7 +324,7 @@ async def test_uventet_unntak_gir_500_uventet_logget_og_ingen_rader(
     svar = await _last_opp(klient, SYNTETISK.read_bytes())
     assert svar.status_code == 500
     assert svar.json() == UVENTET
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
     [post] = [r for r in caplog.records if r.name == "prognos.db.innlasting"]
     assert post.levelno == logging.ERROR
@@ -343,7 +348,7 @@ async def test_skriving_som_feiler_midt_i_ruller_tilbake_alt(
     assert kalt == [1]
     assert svar.status_code == 500
     assert svar.json() == UVENTET
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_stakken_logges_til_stdout(
@@ -389,7 +394,7 @@ async def test_uten_fil_gir_400_ugyldig_forespoersel(
     svar = await klient.post("/api/datasets", files={"annet": ("a.csv", b"x", "text/csv")})
     assert svar.status_code == 400
     assert svar.json() == UGYLDIG
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_ikke_multipart_gir_400_ugyldig_forespoersel(klient: httpx.AsyncClient) -> None:

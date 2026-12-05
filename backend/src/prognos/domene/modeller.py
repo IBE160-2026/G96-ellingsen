@@ -112,8 +112,15 @@ def _kjoer_modell(
             "y": [float(r[2]) for r in rader],
         }
     )
-    sf = StatsForecast(models=[_lag_modell(modell)], freq=FREKVENS, n_jobs=1)
-    return sf.forecast(df=df, h=HORISONT, level=[INTERVALLNIVAA])
+    try:
+        sf = StatsForecast(models=[_lag_modell(modell)], freq=FREKVENS, n_jobs=1)
+        return sf.forecast(df=df, h=HORISONT, level=[INTERVALLNIVAA])
+    except KjoringFeil:
+        raise
+    except Exception as e:
+        # Et unntak fra modelloppsettet eller modellkallet er en kjøringsfeil
+        # (beslutningsloggen 2026-12-05).
+        raise KjoringFeil(f"{MODELLNAVN[modell]}: modellkallet feilet") from e
 
 
 def _sjekk_serier(salg: Iterable[Salg], produkt_ider: Sequence[str], siste_maaned: str) -> None:

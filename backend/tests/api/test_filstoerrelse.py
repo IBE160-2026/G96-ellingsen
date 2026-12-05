@@ -72,7 +72,7 @@ def _antall_rader(db_sti: Path) -> dict[str, int]:
     with closing(sqlite3.connect(db_sti)) as forbindelse:
         return {
             t: forbindelse.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-            for t in ("datasett", "salg", "produkt")
+            for t in ("datasett", "salg", "produkt", "prognose")
         }
 
 
@@ -118,7 +118,7 @@ async def test_noeyaktig_grensen_godtas(
     assert svar.json()["rapport"]["antall_produkter"] == 120
     assert pipelinekall == ["stor.csv"]
     assert lest == [GRENSE]
-    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 120, "produkt": 120}
+    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 120, "produkt": 120, "prognose": 0}
 
 
 async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
@@ -130,7 +130,7 @@ async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
     assert svar.json() == FOR_STOR
     assert pipelinekall == []
     assert lest == [GRENSE + 1]
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_ac_ruten_leser_hoeyst_grensen_pluss_1(

@@ -260,7 +260,16 @@ async def test_produktdetalj_for_p101(klient: httpx.AsyncClient) -> None:
 
     svar = await klient.get(f"/api/datasets/{datasett_id}/products/P-101")
     assert svar.status_code == 200
-    assert svar.json() == {
+    kropp = svar.json()
+    # Story 4.3: ETS-verdiene håndregnes ikke. Formen sjekkes her og i test_prognose_api.py.
+    prognose = kropp.pop("prognose")
+    scenariototal = kropp.pop("scenariototal")
+    assert [m["maaned"] for m in prognose] == [
+        "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04"
+    ]
+    assert all(0 <= m["p10"] <= m["p50"] <= m["p90"] for m in prognose)
+    assert scenariototal == {p: sum(m[p] for m in prognose) for p in ("p10", "p50", "p90")}
+    assert kropp == {
         "produkt_id": "P-101",
         "historikklengde": 36,
         "historikknivaa": "ets",
@@ -270,8 +279,6 @@ async def test_produktdetalj_for_p101(klient: httpx.AsyncClient) -> None:
         "flagg_kort_historikk": False,
         "flagg_ets_taper": False,
         "historikk": [{"maaned": m, "antall": a, "utfylt": False} for m, a in fila],
-        "prognose": [],
-        "scenariototal": None,
         "backtest": {"sesongnaiv": None, "ets": None},
     }
 

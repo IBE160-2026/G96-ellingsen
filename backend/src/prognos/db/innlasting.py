@@ -1,7 +1,7 @@
 """Den eneste veien inn i databasen (AD-2, AD-10).
 
-`last_inn_datasett` kjører pipelinen i trådpool og skriver `datasett`, `salg` og
-`produkt` i én `AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
+`last_inn_datasett` kjører pipelinen i trådpool og skriver `datasett`, `salg`,
+`produkt` og `prognose` i én `AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
 en `feilet`-rapport, så ingenting lagres og ruten aldri ser et ubehandlet unntak.
 
 Én innlasting om gangen: låsen tas før pipelinen og holdes til pipelinetråden og
@@ -17,7 +17,7 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from prognos.db.modeller import Base, Datasett, Produkt, Salg
+from prognos.db.modeller import Base, Datasett, Produkt, Prognose, Salg
 from prognos.domene import pipeline
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import (
@@ -85,7 +85,7 @@ def _ikke_endelige_verdier(resultat: Kjoreresultat) -> bool:
 
 
 def _barnerader(datasett_id: int, resultat: Kjoreresultat) -> list[Base]:
-    """Radene i `salg` og `produkt` for datasettet."""
+    """Radene i `salg`, `produkt` og `prognose` for datasettet."""
     salg: list[Base] = [
         Salg(
             datasett_id=datasett_id,
@@ -109,10 +109,25 @@ def _barnerader(datasett_id: int, resultat: Kjoreresultat) -> list[Base]:
             flagg_ets_taper=p.flagg_ets_taper,
             liste_wape=p.liste_wape,
             rang=p.rang,
+            scenario_p10=resultat.scenarioer[p.produkt_id].scenario_p10,
+            scenario_p50=resultat.scenarioer[p.produkt_id].scenario_p50,
+            scenario_p90=resultat.scenarioer[p.produkt_id].scenario_p90,
         )
         for p in resultat.produkter
     ]
-    return salg + produkter
+    prognose: list[Base] = [
+        Prognose(
+            datasett_id=datasett_id,
+            produkt_id=produkt_id,
+            maaned=m.maaned,
+            p10=m.p10,
+            p50=m.p50,
+            p90=m.p90,
+        )
+        for produkt_id, maaneder in resultat.prognoser.items()
+        for m in maaneder
+    ]
+    return salg + produkter + prognose
 
 
 async def _skriv(motor: AsyncEngine, resultat: Kjoreresultat) -> int:

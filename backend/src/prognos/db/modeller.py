@@ -1,6 +1,6 @@
 """SQLAlchemy-modeller (AD-3, AD-13).
 
-Bare `db/innlasting.py` lager objekter av `Datasett`, `Salg` og `Produkt` (AD-2).
+Bare `db/innlasting.py` lager objekter av `Datasett`, `Salg`, `Produkt` og `Prognose` (AD-2).
 """
 
 from datetime import datetime
@@ -64,3 +64,20 @@ class Produkt(Base):
     flagg_ets_taper: Mapped[bool]
     liste_wape: Mapped[float | None]
     rang: Mapped[int]
+    # Summen av de 6 avrundede månedsverdiene. `NULL` uten prognose (AD-3).
+    scenario_p10: Mapped[int | None]
+    scenario_p50: Mapped[int | None]
+    scenario_p90: Mapped[int | None]
+
+
+class Prognose(Base):
+    """Én horisontmåned for ett produkt med avrundede P-verdier (AD-3, AD-5)."""
+
+    __tablename__ = "prognose"
+
+    datasett_id: Mapped[int] = mapped_column(ForeignKey("datasett.id"), primary_key=True)
+    produkt_id: Mapped[str] = mapped_column(primary_key=True)
+    maaned: Mapped[str] = mapped_column(primary_key=True)
+    p10: Mapped[int]
+    p50: Mapped[int]
+    p90: Mapped[int]

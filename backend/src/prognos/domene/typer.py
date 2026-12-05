@@ -1,5 +1,6 @@
 """Faste typer for domenekjernen (AD-8, AD-15). Story 3.3 la til kjøreresultatet."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -166,7 +167,11 @@ class Sammendrag(BaseModel):
 
 @dataclass(frozen=True)
 class Kjoreresultat:
-    """Alt pipelinen regner ut for et godkjent datasett (AD-1, AD-3)."""
+    """Alt pipelinen regner ut for et godkjent datasett (AD-1, AD-3).
+
+    `prognoser` og `scenarioer` har én nøkkel per `produkt_id`. Produkter uten
+    prognose (nivå `ingen`) har `()` og scenarioer med `None` i totalene.
+    """
 
     filnavn: str
     skilletegn: Skilletegn
@@ -175,3 +180,5 @@ class Kjoreresultat:
     produkter: tuple[Produkt, ...]
     rapport: Valideringsrapport
     sammendrag: Sammendrag
+    prognoser: Mapping[str, tuple[Prognosemaaned, ...]]
+    scenarioer: Mapping[str, Scenarioer]

@@ -46,7 +46,7 @@ def _antall_rader(db_sti: Path) -> dict[str, int]:
     with closing(sqlite3.connect(db_sti)) as forbindelse:
         return {
             t: forbindelse.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-            for t in ("datasett", "salg", "produkt")
+            for t in ("datasett", "salg", "produkt", "prognose")
         }
 
 
@@ -69,7 +69,7 @@ async def test_ac_foerste_oppstart_gir_ett_syntetisk_datasett(db_sti: Path) -> N
         "per_nivaa": {"ingen": 1, "sesongnaiv": 2, "ets": 21},
         "antall_kort_historikk": 3,
     }
-    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 789, "produkt": 24}
+    assert _antall_rader(db_sti) == {"datasett": 1, "salg": 789, "produkt": 24, "prognose": 23 * 6}
 
 
 async def test_andre_oppstart_mot_samme_fil_gir_fortsatt_ett_datasett(db_sti: Path) -> None:
@@ -86,7 +86,7 @@ async def test_ny_oppstart_med_data_fra_foer_seeder_ikke(db_sti: Path) -> None:
         svar = await klient.post("/api/datasets", files={"fil": ("egen.csv", ENKEL, "text/csv")})
         assert svar.status_code == 201
     foer = (_antall_rader(db_sti), _datasett_ider(db_sti))
-    assert foer == ({"datasett": 1, "salg": 1, "produkt": 1}, [1])
+    assert foer == ({"datasett": 1, "salg": 1, "produkt": 1, "prognose": 0}, [1])
 
     await _start(lag_app(db_sti))
 
@@ -103,7 +103,7 @@ async def test_ac_manglende_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: P
         "Fant ikke det syntetiske datasettet (testdata/syntetisk.csv). "
         "Hent fila fra Git på nytt, og start backend igjen."
     )
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_seedsti_som_er_en_mappe_stopper_oppstarten(
@@ -115,7 +115,7 @@ async def test_seedsti_som_er_en_mappe_stopper_oppstarten(
         "Fant ikke det syntetiske datasettet (testdata/syntetisk.csv). "
         "Hent fila fra Git på nytt, og start backend igjen."
     )
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_avvist_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: Path) -> None:
@@ -127,7 +127,7 @@ async def test_avvist_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: Path) -
         "Det syntetiske datasettet kunne ikke lastes inn: "
         "Rad 2: maaned må ha formatet ÅÅÅÅ-MM med måned 01–12"
     )
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 async def test_feilet_seeding_stopper_oppstarten(
@@ -143,7 +143,7 @@ async def test_feilet_seeding_stopper_oppstarten(
         "Det syntetiske datasettet kunne ikke lastes inn: "
         "Det oppstod en uventet feil i PROGNOS. Feilen er logget."
     )
-    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+    assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
 # --- Rekkefølgen: versjonsvakten før seedingen ----------------------------------------
@@ -210,7 +210,7 @@ async def test_seedingen_venter_paa_laasen(db_sti: Path) -> None:
         await asyncio.sleep(0.1)
         assert not oppgave.done()
         assert not klar.is_set()
-        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0}
+        assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
         laas.release()
         async with asyncio.timeout(VENTETID_S):

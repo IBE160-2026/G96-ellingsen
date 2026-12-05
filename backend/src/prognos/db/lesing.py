@@ -10,7 +10,7 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from prognos.db.modeller import Datasett, Produkt, Salg
+from prognos.db.modeller import Datasett, Produkt, Prognose, Salg
 
 
 # SQLite INTEGER er 64-bit med fortegn, og `id` starter på 1. En id utenfor kan ikke
@@ -25,6 +25,7 @@ def _gyldig_id(datasett_id: int) -> bool:
 class ProduktMedHistorikk(NamedTuple):
     produkt: Produkt
     historikk: Sequence[Salg]
+    prognose: Sequence[Prognose]
 
 
 async def hent_datasettliste(motor: AsyncEngine) -> Sequence[Datasett]:
@@ -63,7 +64,7 @@ async def hent_produktliste(motor: AsyncEngine, datasett_id: int) -> Sequence[Pr
 async def hent_produkt(
     motor: AsyncEngine, datasett_id: int, produkt_id: str
 ) -> ProduktMedHistorikk | None:
-    """Produktet og salget stigende på `maaned`, lest i samme økt.
+    """Produktet, salget og prognosen stigende på `maaned`, lest i samme økt.
 
     `None` når produktet ikke finnes i datasettet. Ruten sjekker datasettet først.
     """
@@ -82,4 +83,9 @@ async def hent_produkt(
             .where(Salg.datasett_id == datasett_id, Salg.produkt_id == produkt_id)
             .order_by(Salg.maaned)
         )
-        return ProduktMedHistorikk(produkt, historikk.all())
+        prognose = await okt.scalars(
+            select(Prognose)
+            .where(Prognose.datasett_id == datasett_id, Prognose.produkt_id == produkt_id)
+            .order_by(Prognose.maaned)
+        )
+        return ProduktMedHistorikk(produkt, historikk.all(), prognose.all())

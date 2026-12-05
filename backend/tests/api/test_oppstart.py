@@ -82,11 +82,21 @@ def test_meldingen_er_den_faste_teksten() -> None:
     )
 
 
-# --- Story 3.4: tre nye tabeller og SKJEMAVERSJON 2 (AD-3, AD-13) ---------------
+# --- Story 3.4: tre nye tabeller. Story 4.3: `prognose` og SKJEMAVERSJON 3 -------
 
 
-def test_skjemaversjon_er_2() -> None:
-    assert SKJEMAVERSJON == 2
+def test_skjemaversjon_er_3() -> None:
+    assert SKJEMAVERSJON == 3
+
+
+async def test_databasefil_fra_story_3_4_med_versjon_2_stopper(db_sti: Path) -> None:
+    _lag_versjonstabell(db_sti, [2])
+    with pytest.raises(GammeltSkjemaFeil) as feil:
+        await _start(db_sti)
+    assert str(feil.value) == (
+        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+    )
+    assert _versjoner(db_sti) == [2]
 
 
 async def test_databasefil_fra_story_1_1_med_versjon_1_stopper(db_sti: Path) -> None:
@@ -135,4 +145,36 @@ async def test_tabellene_datasett_salg_og_produkt(db_sti: Path) -> None:
         "flagg_ets_taper": 0,
         "liste_wape": 0,
         "rang": 0,
+        "scenario_p10": 0,
+        "scenario_p50": 0,
+        "scenario_p90": 0,
     }
+
+
+def _kolonnetyper(db_sti: Path, tabell: str) -> dict[str, tuple[str, bool]]:
+    """Kolonnenavn → (type, kan være NULL)."""
+    with closing(sqlite3.connect(db_sti)) as forbindelse:
+        return {
+            r[1]: (r[2], not r[3]) for r in forbindelse.execute(f"PRAGMA table_info({tabell})")
+        }
+
+
+async def test_tabellen_prognose_og_scenariofeltene(db_sti: Path) -> None:
+    await _start(db_sti)
+    assert _kolonner(db_sti, "prognose") == {
+        "datasett_id": 1,
+        "produkt_id": 2,
+        "maaned": 3,
+        "p10": 0,
+        "p50": 0,
+        "p90": 0,
+    }
+    typer = _kolonnetyper(db_sti, "prognose")
+    for p in ("p10", "p50", "p90"):
+        assert typer[p] == ("INTEGER", False)
+    produkt = _kolonnetyper(db_sti, "produkt")
+    for s in ("scenario_p10", "scenario_p50", "scenario_p90"):
+        assert produkt[s] == ("INTEGER", True)
+    with closing(sqlite3.connect(db_sti)) as forbindelse:
+        fremmed = forbindelse.execute("PRAGMA foreign_key_list(prognose)").fetchall()
+    assert [(r[2], r[3], r[4]) for r in fremmed] == [("datasett", "datasett_id", "id")]

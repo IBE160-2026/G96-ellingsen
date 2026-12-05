@@ -70,20 +70,20 @@ class HistorikkPunkt(BaseModel):
 
 
 class PrognosePunkt(BaseModel):
-    """Fylles i Epic 4."""
+    """Én horisontmåned med de lagrede, avrundede P-verdiene."""
 
     maaned: str
-    p10: float
-    p50: float
-    p90: float
+    p10: int
+    p50: int
+    p90: int
 
 
 class Scenariototal(BaseModel):
-    """Fylles i Epic 4."""
+    """De lagrede scenariototalene: summen av de 6 avrundede månedsverdiene."""
 
-    p10: float
-    p50: float
-    p90: float
+    p10: int
+    p50: int
+    p90: int
 
 
 class Backtest(BaseModel):

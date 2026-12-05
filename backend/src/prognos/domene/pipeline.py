@@ -1,14 +1,16 @@
-"""Pipelinen (AD-1, AD-8): valider → utfylling → nivå → rang.
+"""Pipelinen (AD-1, AD-8): valider → utfylling → nivå → rang → prognose → scenarioer.
 
 Returnerer en `avvist`-rapport eller et `Kjoreresultat` med status `godkjent`.
-Prognose og backtest kommer i Epic 4 og 5.
+Backtesten kommer i Epic 5.
 """
 
 from itertools import groupby
 
 from prognos.domene.feil import FilAvvist
+from prognos.domene.modeller import lag_prognose
 from prognos.domene.nivaa import historikklengde, klassifiser, kort_historikk
 from prognos.domene.rangering import sett_rang
+from prognos.domene.scenario import lag_alle_scenarioer
 from prognos.domene.typer import (
     Kjoreresultat,
     ModellVerdier,
@@ -65,6 +67,8 @@ def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
             )
         )
     rangert = sett_rang(produkter)
+    prognoser = lag_prognose(salg, rangert, siste_maaned)
+    scenarioer = lag_alle_scenarioer(prognoser)
 
     per_nivaa = PerNivaa(
         ingen=sum(p.historikknivaa == "ingen" for p in rangert),
@@ -87,4 +91,6 @@ def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
         produkter=rangert,
         rapport=rapport,
         sammendrag=_tomt_sammendrag(),
+        prognoser=prognoser,
+        scenarioer=scenarioer,
     )

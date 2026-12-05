@@ -304,3 +304,51 @@ def test_determinisme(syntetisk: Kjoreresultat) -> None:
         reversed(syntetisk.salg), reversed(syntetisk.produkter), syntetisk.siste_maaned
     )
     assert foerste == andre
+
+
+# --- Story 4.3: unntak fra modellkallet blir `KjoringFeil` -------------------------
+
+
+class _Spionfeil(RuntimeError):
+    pass
+
+
+def test_unntak_fra_forecast_gir_kjoringfeil_med_aarsak(monkeypatch: pytest.MonkeyPatch) -> None:
+    unntak = _Spionfeil("spionen kastet")
+
+    def kaster(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise unntak
+
+    monkeypatch.setattr(StatsForecast, "forecast", kaster)
+    salg, produkter = _data({"A": 24})
+    with pytest.raises(KjoringFeil) as feil:
+        lag_prognose(salg, produkter, SISTE)
+    assert feil.value.__cause__ is unntak
+
+
+def test_kjoringfeil_fra_forecast_pakkes_ikke_inn(monkeypatch: pytest.MonkeyPatch) -> None:
+    unntak = KjoringFeil("fra modellen")
+
+    def kaster(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise unntak
+
+    monkeypatch.setattr(StatsForecast, "forecast", kaster)
+    salg, produkter = _data({"A": 24})
+    with pytest.raises(KjoringFeil) as feil:
+        lag_prognose(salg, produkter, SISTE)
+    assert feil.value is unntak
+
+
+def test_unntak_fra_modelloppsettet_gir_kjoringfeil_med_aarsak(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unntak = _Spionfeil("spionen i StatsForecast.__init__ kastet")
+
+    def kaster(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise unntak
+
+    monkeypatch.setattr(StatsForecast, "__init__", kaster)
+    salg, produkter = _data({"A": 24})
+    with pytest.raises(KjoringFeil) as feil:
+        lag_prognose(salg, produkter, SISTE)
+    assert feil.value.__cause__ is unntak

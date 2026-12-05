@@ -787,3 +787,31 @@ Tre uavhengige reviewere ga 14 funn:
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-4-2-scenarioer-scenariototaler-og-kontroll-mot-fasiten.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/969-2026-12-05-17-21-50-story-4-2-scenarioer.md](../.logs/mathias-ellingsen/969-2026-12-05-17-21-50-story-4-2-scenarioer.md)
+
+## 2026-12-05 — Story 4.3: Prognose og scenarioer i opplastingen og i API-et
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 4.3 og minnet om kravet i `epics.md`: et unntak fra modellkallet gir koden `kjoring`, og hele stakken logges. Speccen ble på omtrent 2600 tokens. Jeg valgte å beholde den samlet, fordi skjema, lagring og API hører til samme mål. Ved godkjenningen ba jeg om egne tester for F11 (prognose og scenariototaler er like etter omstart) og for produkter med under 12 måneders historikk (`prognose: []`, `null` i scenariototalene og ingen feil).
+
+**Hva KI-en gjorde:**
+- **Pipelinen:** `pipeline.kjoer` kjører prognose og scenarioer etter klassifiseringen.
+- **Databasen:** `SKJEMAVERSJON` er 3. Den nye tabellen `prognose` har heltallene P10, P50 og P90, og `produkt` har fått `scenario_p10`, `scenario_p50` og `scenario_p90`, som kan være NULL. Alt skrives i samme transaksjon som før.
+- **API-et:** produktdetaljen viser de lagrede heltallene uendret.
+- **Unntak fra statsforecast:** både modelloppsettet og `forecast`-kallet er pakket inn, så et unntak blir `KjoringFeil` med det opprinnelige unntaket som årsak.
+- **Spiontesten:** en spion på `StatsForecast.forecast` som kaster, gir 500 med `kjoring`, stakken i loggen og ingen rader i noen tabell. Den var rød med `uventet` før innpakningen (R2).
+
+Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i minnet og `ingen` med `None` lagret som 0. Tre uavhengige reviewere ga 13 funn:
+- **Rettet:** 3. Modelloppsettet kom inn i samme `try`. Testen av at totalene leses fra databasen endrer nå alle tre kolonnene. Tilbakerullingstesten sjekker nå svaret og at feilen er en `IntegrityError`.
+- **Avvist:** 10, med begrunnelse i speccen.
+
+**Avvik i den låste teksten:** Matriseraden «Under 12 måneder» sa at en godkjent opplasting gir 200, men AD-9 sier 201. Avviket ble lagt fram for meg etter regelen fra retroen for Epic 3. Jeg rettet raden til 201 og noterte rettingen i speccen. Det krevde ingen kodeendring.
+
+**Utenfor planen:** To låsetester i `test_samtidighet.py` lastet opp den ekte fila med en frist på 0,2 s. Med prognosen tar pipelinen lenger tid, så nå settes fristen tilbake før siste opplasting. Det testene beviser, er det samme.
+
+**Resultat:** KI-en kjørte 333 tester grønt i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte testene selv med 333 bestått, og jeg så på prognosen og scenariototalene for P-101 og P-121 i API-et. For P-101 regnet jeg etter at summene av P10, P50 og P90 er 767, 839 og 911, og de stemmer med scenariototalen. Story 4.3 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen fra denne storyen. Alle storyene i Epic 4 er nå `done`, og retroen for Epic 4 er valgfri. AD-5 i ARCHITECTURE-SPINE.md venter fortsatt på oppdatering fra Story 4.1.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-4-3-prognose-og-scenarioer-i-opplastingen-og-i-api-et.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md](../.logs/mathias-ellingsen/968-2026-12-05-17-44-45-story-4-3-prognose-i-opplastingen-og-api.md)

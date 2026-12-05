@@ -17,7 +17,9 @@ from prognos.api.skjema import (
     OpplastingSvar,
     ProduktDetaljSvar,
     ProduktElement,
+    PrognosePunkt,
     RapportSvar,
+    Scenariototal,
 )
 from prognos.db.innlasting import FIL_FOR_STOR_MELDING, avvist_rapport, last_inn_datasett
 from prognos.db.lesing import (
@@ -111,7 +113,13 @@ async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> Produk
     if funn is None:
         raise HTTPException(404, detail=UKJENT_PRODUKT_MELDING)
     p = funn.produkt
-    # Prognose, scenariototal og backtest fylles i Epic 4 og 5.
+    # De lagrede verdiene serialiseres uendret. Ingen summer regnes her (AD-9).
+    scenariototal = (
+        None
+        if p.scenario_p10 is None or p.scenario_p50 is None or p.scenario_p90 is None
+        else Scenariototal(p10=p.scenario_p10, p50=p.scenario_p50, p90=p.scenario_p90)
+    )
+    # Backtesten fylles i Epic 5.
     return ProduktDetaljSvar(
         produkt_id=p.produkt_id,
         historikklengde=p.historikklengde,
@@ -122,7 +130,7 @@ async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> Produk
         flagg_kort_historikk=p.flagg_kort_historikk,
         flagg_ets_taper=p.flagg_ets_taper,
         historikk=[HistorikkPunkt.model_validate(s, from_attributes=True) for s in funn.historikk],
-        prognose=[],
-        scenariototal=None,
+        prognose=[PrognosePunkt.model_validate(m, from_attributes=True) for m in funn.prognose],
+        scenariototal=scenariototal,
         backtest=Backtest(),
     )
