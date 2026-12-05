@@ -16,6 +16,7 @@ Gruppeprosjekt i IBE160. PROGNOS lager salgsprognoser for småbedrifter og kjør
 - Ikke endre PRD-, arkitektur- og UX-dokumentene under `_bmad-output/planning-artifacts/` for hånd. Bruk skillen som eier dokumentet, eller `bmad-correct-course`.
 - Ikke endre de genererte testdatafilene (`testdata/syntetisk.csv`, `fasit.json`, `uten_stoy.csv`) for hånd. Kjør generatoren på nytt. Data, seed og intervallnivå justeres aldri for å få en test grønn (SM-C1).
 - Ingen kode leser miljøvariabler. Stier, porter og frister er konstanter i `backend/src/prognos/konstanter.py` og `frontend/next.config.ts` (AD-11).
+- Krav om tegnsett gjelder alle strømmer en prosess skriver til, både stdout og stderr. Settes UTF-8 på én strøm (for eksempel `sys.stderr.reconfigure(encoding="utf-8")`), skal de andre strømmene prosessen skriver til, få det samme. Verifiser ved å sende begge strømmene til fil eller pipe i PowerShell.
 - `bmad-build` bruker alltid subagenter til å kompilere konteksten og til uavhengig kodegjennomgang, uten å spørre først.
 
 Regler fra retroen for Epic 1 (`_bmad-output/implementation-artifacts/epic-1-retro-2026-11-18.md`):

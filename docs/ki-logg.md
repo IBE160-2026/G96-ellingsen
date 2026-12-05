@@ -732,3 +732,36 @@ Resten ble avvist med begrunnelse i speccen. Ingenting ble utsatt.
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-epic-3-utf8-i-stdout-i-backend.md)
 - [Beslutningsloggen](research/research-plan.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/972-2026-12-05-16-06-34-utf8-i-stdout-i-backend.md](../.logs/mathias-ellingsen/972-2026-12-05-16-06-34-utf8-i-stdout-i-backend.md)
+
+## 2026-12-05 — Story 4.1: Prognose per produkt med nullgrense og heltallsavrunding
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 4.1. Før storyen ba jeg om en regel i `AGENTS.md`: krav om tegnsett gjelder alle strømmene en prosess skriver til, både stdout og stderr. Jeg ba også om en sjekk av om `testdata/generator.py` skriver til stdout. Det gjør den bare ved `--help`, og den teksten er ren ASCII. Jeg godkjente speccen med seks krav. Viktigst var at testene skal sammenligne med faste tall bestemt på forhånd, ikke med modellens egen output (R2). Etterpå gikk jeg gjennom endringen med `/bmad-walkthrough`.
+
+**Hva KI-en gjorde:** Laget `domene/avrunding.py` (`rund_ikke_negativ`) og `domene/modeller.py` (`lag_prognose`), med ett statsforecast-kall per modell. Etter kallet sjekkes resultatet i fast rekkefølge: endelighet, så avrunding, så P10 ≤ P50 ≤ P90, så horisont. Tre uavhengige reviewere ga 14 funn:
+- **Rettet:** 5. Det viktigste var at ingen test sjekket at ETS bruker sesonglengde 12, så en ETS uten sesong ville passert alle testene.
+- **Utsatt:** 1, feilkoden for unntak fra statsforecast.
+- **Avvist:** 8, med begrunnelse i speccen.
+
+**Forhåndssjekk av ETS:** ETS kan ikke regnes for hånd, så testene i 4.1 binder bare kallet og reglene for resultatet, ikke kvaliteten. Jeg spurte derfor hvordan vi vet at ETS-prognosene er gode. KI-en kjørte prognosen på det støyfrie produktet P-125 i `testdata/uten_stoy.csv` og sammenlignet P50 med `fasit.json`. Det største avviket var 0,24 % (2027-01: 131 mot 130,68), langt under grensen på 5 %. 5 %-testen hører til Story 4.2 og blir der. Forbehold:
+- Bare ett produkt uten støy er sjekket. Støyete og korte serier er ikke vurdert.
+- Om 80 %-intervallet har riktig bredde, vurderes først med dekningen i backtesten i Epic 5.
+- Alt er syntetiske data.
+
+**Avgjørelser fra walkthrough-en:**
+- **Hull i serien:** `lag_prognose` gir `KjoringFeil` hvis serien til et produkt har hull, en måned to ganger eller ikke slutter i siste måned. Før stod det bare i docstringen.
+- **NaN og inf:** `rund_ikke_negativ` gir selv `KjoringFeil` ved NaN eller inf, i stedet for et stort negativt tall uten feil. Det er en presisering av AD-5 i beslutningsloggen.
+- **Feilkode:** Et unntak fra statsforecast skal gi koden `kjoring` med stakken logget. Det bygges i Story 4.3, og det står i beslutningsloggen og i Story 4.3 i `epics.md`.
+- **Reproduserbarhet:** Små avvik mellom maskiner godtas. De kan bare merkes når en ETS-verdi ligger nær en ,5-grense. Forbeholdet står i `docs/research/teknisk.md`.
+- **Prognosemaaned:** Typen beholdes som den er.
+
+De sju nye testene for avgjørelsene var røde før kodeendringen (R2).
+
+**Resultat:** KI-en kjørte 304 tester grønt i PowerShell uten `PYTHONIOENCODING`, og jeg kjørte testene selv fra `backend/` med alle grønne. Story 4.1 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** `kjoring` for unntak fra statsforecast bygges i Story 4.3. AD-5 i ARCHITECTURE-SPINE.md må oppdateres gjennom riktig BMAD-workflow.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-4-1-prognose-per-produkt-med-nullgrense-og-heltallsavrunding.md)
+- [Beslutningsloggen](research/research-plan.md)
+- [Teknisk research: reproduserbarhet](research/teknisk.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/970-2026-12-05-16-57-00-story-4-1-prognose-per-produkt.md](../.logs/mathias-ellingsen/970-2026-12-05-16-57-00-story-4-1-prognose-per-produkt.md)

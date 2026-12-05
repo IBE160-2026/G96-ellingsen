@@ -99,3 +99,16 @@ Spiken er også kjørt på kopier av datasettet som er brukket med vilje. Kopien
 - **Dekningen havner nær det nominelle nivået på 80 %.** Med 120 prognoser er standardavviket omtrent 3,7 prosentpoeng, slik spiken fra 2026-11-14 forutså. Mistanken om for smale ETS-intervaller fra den gangen bekreftes ikke på dette datasettet.
 - **6 av 20 produkter får flagget *ETS taper*.** Flagget og visningen av begge WAPE-tallene i Epic 5 og 6 får dermed ekte tilfeller å testes mot.
 - **Resultatet er ikke en fasit for kjernen.** Story 5.1–5.4 skal regne ut WAPE og dekning selv. Fasittestene der skal sammenligne med uavhengige konstanter (R2), ikke med tallene fra denne spiken.
+
+## Reproduserbarhet mellom maskiner (2026-12-05)
+
+Avgjort av Mathias i walkthrough-en av Story 4.1.
+
+AD-1 krever at samme input gir samme prognose. Dette er testet innenfor én installasjon: `statsforecast==2.1.1` er låst i `backend/pyproject.toml`, modellene kjøres med `n_jobs=1`, og produktene behandles sortert på `produkt_id`. `test_determinisme` i `backend/tests/domene/test_modeller.py` kjører prognosen to ganger på `syntetisk.csv` og krever identisk resultat.
+
+Mellom maskiner kan resultatet likevel avvike, og det godtas:
+
+- **Årsak:** AutoETS tilpasser parametere med flyttallsoptimering. Ulik CPU, ulikt BLAS-bibliotek eller en annen versjon av numpy eller numba kan gi små forskjeller i de siste desimalene.
+- **Når det merkes:** Bare når en rå P-verdi ligger svært nær en ,5-grense. Da kan `rund_ikke_negativ` runde til ulike heltall på to maskiner, og en scenariototal kan avvike med 1.
+- **Hva som ikke berøres:** F11 (samme svar etter omstart) og F13 (komma og semikolon gir samme prognose) sammenligner innenfor samme installasjon, og der er resultatet deterministisk. Sesongnaiv er ren kopiering og påvirkes ikke.
+- **Konsekvens for tester:** Fasittester sammenligner ikke ETS-verdier som heltallsliteraler. ETS kontrolleres med toleranse (5 %-testen i Story 4.2) og med invarianter (P10 ≤ P50 ≤ P90 ≥ 0, horisont og modellvalg).

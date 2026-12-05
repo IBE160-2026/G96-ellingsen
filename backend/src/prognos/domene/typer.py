@@ -117,6 +117,16 @@ class Produkt:
     rang: int
 
 
+@dataclass(frozen=True)
+class Prognosemaaned:
+    """Én horisontmåned med avrundede P-verdier, der P10 ≤ P50 ≤ P90 (AD-5, AD-6)."""
+
+    maaned: str
+    p10: int
+    p50: int
+    p90: int
+
+
 class ModellVerdier(BaseModel):
     sesongnaiv: float | None
     ets: float | None

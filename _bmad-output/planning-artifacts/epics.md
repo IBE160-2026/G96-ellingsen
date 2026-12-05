@@ -876,6 +876,7 @@ slik at jeg slipper å trykke på noe mer og kan stole på at tallene ikke endre
 **Then** kjører pipelinen prognose (Story 4.1) og scenarioer (Story 4.2) etter klassifiseringen, og `Kjoreresultat` inneholder dem
 **And** `last_inn_datasett` skriver prognosene og scenariofeltene i samme transaksjon som resten
 **And** en kjøringsfeil i prognosen gir `500 {rapport}` med koden `kjoring`, og ingenting lagres
+**And** et unntak fra statsforecast-kallet (ikke bare NaN eller inf i resultatet) gir også `500 {rapport}` med koden `kjoring` og ikke `uventet`. Hele stakken logges, og ingenting lagres (beslutningsloggen 2026-12-05)
 
 **Given** et lagret produkt med prognose
 **When** Kari kaller `GET /api/datasets/{id}/products/{produkt_id}`
@@ -900,6 +901,7 @@ slik at jeg slipper å trykke på noe mer og kan stole på at tallene ikke endre
 - pytest: P10 ≤ P50 ≤ P90 og ingen negative verdier i alle API-svarene (F2).
 - pytest: `scenariototal` er lik summen av `prognose` i API-svaret (F6).
 - pytest: en kjøringsfeil i prognosen gir 500 og null nye rader i alle tabeller.
+- pytest: et unntak fra `StatsForecast.forecast` (en spion som kaster) gir 500 med koden `kjoring`, stakken i loggen og null nye rader i alle tabeller. Testen skal være sett rød først (R2).
 - pytest: F11 for `prognose` og `scenariototal` ved at appen lages på nytt.
 - pytest: F13 for prognosen med komma og semikolon.
 - pytest: databasefil med forrige `SKJEMAVERSJON` stopper backend.
