@@ -127,6 +127,29 @@ class Prognosemaaned:
     p90: int
 
 
+@dataclass(frozen=True)
+class Scenariomaaned:
+    """Én horisontmåned som scenarioer: Pessimistisk = P10, Forventet = P50, Optimistisk = P90."""
+
+    maaned: str
+    pessimistisk: int
+    forventet: int
+    optimistisk: int
+
+
+@dataclass(frozen=True)
+class Scenarioer:
+    """Scenarioene for ett produkt. Totalene er summen av de avrundede heltallene (AD-5).
+
+    Uten prognose (nivå `ingen`) er `maaneder` tom og alle totalene `None` (udefinert, aldri 0).
+    """
+
+    maaneder: tuple[Scenariomaaned, ...]
+    scenario_p10: int | None
+    scenario_p50: int | None
+    scenario_p90: int | None
+
+
 class ModellVerdier(BaseModel):
     sesongnaiv: float | None
     ets: float | None

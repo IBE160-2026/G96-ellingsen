@@ -765,3 +765,25 @@ De sju nye testene for avgjørelsene var røde før kodeendringen (R2).
 - [Beslutningsloggen](research/research-plan.md)
 - [Teknisk research: reproduserbarhet](research/teknisk.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/970-2026-12-05-16-57-00-story-4-1-prognose-per-produkt.md](../.logs/mathias-ellingsen/970-2026-12-05-16-57-00-story-4-1-prognose-per-produkt.md)
+
+## 2026-12-05 — Story 4.2: Scenarioer, scenariototaler og kontroll mot fasiten
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 4.2. Epic-konteksten var eldre enn `epics.md`, så en subagent kompilerte den på nytt. Speccen ble på omtrent 1850 tokens, over grensen på 1600. Jeg valgte å beholde hele, fordi 5 %-testen etter walkthrough-en av 4.1 skal være i 4.2. Speccen hadde ingen åpne spørsmål, og jeg godkjente den uten endringer. Jeg kjørte ingen walkthrough av denne storyen.
+
+**Hva KI-en gjorde:** Laget `domene/scenario.py` med `lag_scenarioer` og `lag_alle_scenarioer`. Pessimistisk = P10, Forventet = P50 og Optimistisk = P90 i hver måned. Scenariototalen er summen av de avrundede heltallene, og `ingen`-produkter får `None` i alle tre totalene. En vakt gir `KjoringFeil` ved feil antall måneder eller brudd på P10 ≤ P50 ≤ P90. Testene:
+- **NFR-5:** en håndskrevet prognose i `backend/tests/fasit/` med håndregnede totaler (46, 73 og 105).
+- **FR-24:** 5 %-testen på `uten_stoy.csv` mot `fasit.json`. Største avvik for ETS-P50 var 0,24 %. Med sesongnaiv ville avviket vært 17–19 %, så testen kan slå ut.
+- **R2:** hver av 8 kodemutasjoner ga minst én rød test.
+
+Tre uavhengige reviewere ga 14 funn:
+- **Rettet:** 1. Integrasjonstesten på `syntetisk.csv` sjekket ikke totalene, så ombyttede totaler ville passert.
+- **Avvist:** 13, med begrunnelse i speccen. De fleste var vakter mot input som `lag_prognose` aldri gir.
+
+**Resultat:** KI-en kjørte 318 tester grønt i PowerShell uten `PYTHONIOENCODING`, og jeg kjørte testene selv fra `backend/` med 318 bestått. Story 4.2 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen fra denne økten. Koblingen til pipelinen, databasen og API-et kommer i Story 4.3.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-4-2-scenarioer-scenariototaler-og-kontroll-mot-fasiten.md)
+- [Beslutningsloggen](research/research-plan.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/969-2026-12-05-17-21-50-story-4-2-scenarioer.md](../.logs/mathias-ellingsen/969-2026-12-05-17-21-50-story-4-2-scenarioer.md)
