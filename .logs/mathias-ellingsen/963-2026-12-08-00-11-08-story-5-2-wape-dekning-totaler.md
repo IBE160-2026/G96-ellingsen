@@ -19,3 +19,18 @@ Bygge Story 5.2 med `bmad-build`: WAPE og dekning per produkt og modell, og tota
 ### Åpne punkter
 - I 5.3: vurder en sjekk på at `dommer` stemmer med *S*, det vil si `ets_slaar`/`ets_taper`/`lik` bare i *S* og `kan_ikke_sammenlignes` for `begge` uten salg. Det er reviewfunn 6, som ble avvist i 5.2.
 - Når storyen settes til `done` i sprint-status, skal det inn en ny innførsel i `docs/ki-logg.md`.
+
+## 2026-12-08 kl. 00:13 — Mathias Ellingsen
+
+### Oppgave
+Mathias kjørte selv testene fra `backend/` (408 bestått) og ba om å sette Story 5.2 til `done` og skrive innførselen i KI-loggen. Innførselen skulle ta med at implementeringen feilaktig påsto at en test var sett rød, og at reviewen fant det.
+
+### Plan
+- Ny innførsel nederst i `docs/ki-logg.md`, og `5-2-…: done` i `sprint-status.yaml`.
+
+### Resultat
+- Innførselen i KI-loggen har en egen del, «Feil påstand om rød test». Story 5.2 er `done`, og koden ligger i `4427336`.
+- Punktet om KI-loggen i `issues.md` er lukket.
+
+### Åpne punkter
+- Sjekken av `dommer` mot *S* skal vurderes i 5.3. Punktet står allerede i `issues.md`.
