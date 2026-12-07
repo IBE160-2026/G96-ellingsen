@@ -81,3 +81,4 @@
 - [x] 2026-12-08 [story-5-2-wape-dekning-totaler](963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md) — ki-logg-innførsel for Story 5.2 når den settes til done (løst 2026-12-08)
 - [x] 2026-12-08 [story-5-3-dommer-og-rangering](962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md) — Story 5.3 står på review: gjennomgang, sett done og skriv innførsel i docs/ki-logg.md (løst 2026-12-08)
 - [ ] 2026-12-08 [story-5-3-dommer-og-rangering](962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md) — 5.4: når `{}` fjernes fra `sett_rang`-kallet, må `sett_rang` kreve fullt samsvar med metrikkene (deferred-work, reviewfunn 1)
+- [ ] 2026-12-08 [story-5-4-backtest-i-api](961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md) — implementere Story 5.4 fra specen (`ready-for-dev`) i en ny `bmad-build`-økt
