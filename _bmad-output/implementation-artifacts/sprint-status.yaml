@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-08-2026 00:13
+last_updated: 12-08-2026 00:32
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -65,7 +65,7 @@ development_status:
   epic-5: in-progress
   5-1-rullerende-backtest-i-kjernen: done
   5-2-wape-intervalldekning-og-totaler: done
-  5-3-dommer-flagget-ets-taper-og-rangering-med-wape: backlog
+  5-3-dommer-flagget-ets-taper-og-rangering-med-wape: done
   5-4-backtest-i-opplastingen-og-i-api-et: backlog
   5-5-svartid-for-et-datasett-paa-karis-stoerrelse: backlog
   epic-5-retrospective: optional

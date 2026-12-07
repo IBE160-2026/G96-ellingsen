@@ -8,7 +8,8 @@ snittet av WAPE per produkt. Brøkene rundes ikke av.
 
 from collections.abc import Iterable, Mapping, Sequence
 
-from prognos.domene.backtest import ANTALL_VINDUER, BACKTEST_MODELLER
+from prognos.domene.backtest import ANTALL_VINDUER
+from prognos.domene.dommer import regn_dommer, sjekk_samsvar
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.modeller import MODELLREKKEFOELGE
 from prognos.domene.typer import (
@@ -69,36 +70,21 @@ def lag_sammendrag(
 ) -> Sammendrag:
     """Totalene over S (AD-4). `m` = |S|, `n` = antall i S med `dommer = ets_slaar`.
 
-    Produktene og metrikkene må stemme overens: samme `produkt_id`-er, og
-    modellene for hvert produkt lik `BACKTEST_MODELLER[backtest_nivaa]`.
-    Ellers `KjoringFeil`. Tom S gir `m = n = 0` og `None` i alle totalene.
+    Produktene og metrikkene må stemme overens (`sjekk_samsvar`), og `dommer`
+    for hvert produkt må være lik `regn_dommer` fra metrikkene. Ellers
+    `KjoringFeil`. Tom S gir `m = n = 0` og `None` i alle totalene.
     """
-    sortert = sorted(produkter, key=lambda p: p.produkt_id)
-    ider = [p.produkt_id for p in sortert]
-    if len(set(ider)) != len(ider):
-        raise KjoringFeil("duplikate produkter i sammendraget")
-    if set(ider) != set(metrikker):
-        mangler = sorted(set(ider) - set(metrikker))
-        ekstra = sorted(set(metrikker) - set(ider))
-        raise KjoringFeil(
-            f"produktene og metrikkene stemmer ikke: mangler {mangler}, ekstra {ekstra}"
-        )
-
     s: list[tuple[Produkt, Mapping[Prognosemodell, BacktestMetrikk]]] = []
-    for p in sortert:
+    for p in sjekk_samsvar(produkter, metrikker):
         per_modell = metrikker[p.produkt_id]
-        forventet = set(BACKTEST_MODELLER[p.backtest_nivaa])
-        if set(per_modell) != forventet:
+        # Vakten: `n` leses fra `dommer`, så dommeren må stemme med metrikkene.
+        forventet_dommer = regn_dommer(p.backtest_nivaa, per_modell)
+        if p.dommer != forventet_dommer:
             raise KjoringFeil(
-                f"{p.produkt_id}: metrikker for {sorted(per_modell)}, "
-                f"forventet {sorted(forventet)} for backtest_nivaa {p.backtest_nivaa}"
+                f"{p.produkt_id}: dommer {p.dommer!r} stemmer ikke med metrikkene "
+                f"({forventet_dommer!r})"
             )
-        if p.backtest_nivaa != "begge":
-            continue
-        # `faktisk` kommer fra samme salg, så sum_faktisk er lik for begge modellene.
-        if per_modell["ets"].sum_faktisk != per_modell["sesongnaiv"].sum_faktisk:
-            raise KjoringFeil(f"{p.produkt_id}: sum_faktisk er ulik for modellene")
-        if per_modell["sesongnaiv"].sum_faktisk > 0:
+        if p.backtest_nivaa == "begge" and per_modell["sesongnaiv"].sum_faktisk > 0:
             s.append((p, per_modell))
 
     def total(modell: Prognosemodell) -> tuple[float | None, float | None]:

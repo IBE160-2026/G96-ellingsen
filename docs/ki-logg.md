@@ -880,3 +880,29 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-2-wape-intervalldekning-og-totaler.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md](../.logs/mathias-ellingsen/963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md)
+
+## 2026-12-08 — Story 5.3: Dommer, flagget ETS taper og rangering med WAPE
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 5.3. Jeg ba KI-en også vurdere punktet fra 5.2 om en sjekk av at dommeren stemmer med *S*. KI-en anbefalte en vakt, og jeg godkjente speccen med vakten. Jeg la også til to krav, hvert med egen test:
+1. Dommeren sammenligner heltallene `sum_avvik`, aldri WAPE som flyttall (AD-7).
+2. Lik `sum_avvik` gir `lik`, og da er `flagg_ets_taper` false.
+
+**Hva KI-en gjorde:**
+- **Dommer:** `domene/dommer.py` er ny. Den har `regn_dommer` og `sett_dommer`, som setter `dommer`, `flagg_ets_taper` og `liste_wape`. Samsvarssjekken mellom produkter og metrikker er flyttet hit fra `lag_sammendrag`, slik at modulene ikke importerer hverandre. ETS beholdes som prognosemodell selv når den taper (FR-17).
+- **Vakten:** `lag_sammendrag` gir `KjoringFeil` når `dommer` ikke stemmer med metrikkene. Før kunne `n` bli 0 uten feil hvis sammendraget ble regnet før dommeren var satt. Testene fra 5.2 som brukte dommere som ikke kunne forekomme, har fått riktige dommere eller er blitt vakttester. Fasitliteralene er uendret.
+- **Rang:** `sett_rang` følger hele FR-19 og sammenligner WAPE som `Fraction`. En test viser at 1/3 og 10¹⁶/(3·10¹⁶+1) får riktig rekkefølge selv om flyttallene er like. Pipelinen sender tomme metrikker til 5.4.
+- **Konstruert tap:** KI-en prøvde seriene mot de ekte modellene allerede i planleggingen. `backend/tests/data/ets_taper.csv` har 12 flate måneder og deretter samme sesongmønster to år på rad. Sesongnaiv treffer eksakt (avvik 0 av 550), mens ETS bommer med 135 fordi den blander inn det flate året.
+- **Kravene mine:** begge testene ble sett røde: krav 1 med `wape` sammenlignet i stedet for `sum_avvik`, og krav 2 med likhet som ga `ets_slaar`, `ets_taper` eller flagg.
+
+**Gjennomgang:** Tre uavhengige reviewere ga 13 funn:
+- **Rettet:** 6. ETS-avviket i `ets_taper.csv` er låst til 135. En ny test kjører rangen på ekte metrikker. Duplikatmeldingen og to docstrings er oppdatert, og en type er rettet.
+- **Avvist:** 6, med begrunnelse i speccen.
+- **Utsatt til 5.4:** `sett_rang` sjekker bare produkter som har `liste_wape`. Når de tomme metrikkene fjernes fra pipelinen, må den kreve fullt samsvar (`deferred-work.md`).
+
+**Resultat:** KI-en kjørte 440 tester grønt i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte testene selv fra `backend/` med 440 bestått. Story 5.3 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Det fulle samsvarskravet i `sett_rang` hører til 5.4, sammen med pipeline, DB og API.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-3-dommer-flagget-ets-taper-og-rangering-med-wape.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md](../.logs/mathias-ellingsen/962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md)

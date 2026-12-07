@@ -1,7 +1,8 @@
 """Pipelinen (AD-1, AD-8): valider → utfylling → nivå → rang → prognose → scenarioer.
 
 Returnerer en `avvist`-rapport eller et `Kjoreresultat` med status `godkjent`.
-Backtesten kommer i Epic 5.
+Backtest, metrikker og dommer kobles inn i Story 5.4. Til da rangeres
+produktene uten metrikker.
 """
 
 from itertools import groupby
@@ -66,7 +67,9 @@ def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
                 rang=0,
             )
         )
-    rangert = sett_rang(produkter)
+    # Midlertidig: tomme metrikker til Story 5.4 kobler inn backtesten, så alle
+    # `liste_wape` er `None`.
+    rangert = sett_rang(produkter, {})
     prognoser = lag_prognose(salg, rangert, siste_maaned)
     scenarioer = lag_alle_scenarioer(prognoser)
 

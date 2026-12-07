@@ -116,8 +116,9 @@ def test_tom_s() -> None:
 
 
 def test_n_teller_bare_produkter_i_s() -> None:
-    """`a` er i S med ets_slaar. `b` har samme dommer, men er utenfor S (ingen salg)."""
-    produkter = (_produkt("a", 36, "ets_slaar"), _produkt("b", 36, "ets_slaar"))
+    """`a` er i S med ets_slaar. `b` har bedre ETS, men ingen salg, så dommeren
+    er `kan_ikke_sammenlignes` og `b` er utenfor S."""
+    produkter = (_produkt("a", 36, "ets_slaar"), _produkt("b", 36, "kan_ikke_sammenlignes"))
     metrikker = lag_metrikker(
         {
             "a": {"ets": _punkter(10, 10), "sesongnaiv": _punkter(10, 12)},
@@ -134,13 +135,41 @@ def test_n_teller_bare_ets_slaar() -> None:
         _produkt("b", 36, "ets_taper"),
         _produkt("c", 36, "lik"),
     )
-    likt = {"ets": _punkter(10, 11), "sesongnaiv": _punkter(10, 11)}
-    sammendrag = lag_sammendrag(produkter, lag_metrikker({"a": likt, "b": likt, "c": likt}))
+    metrikker = lag_metrikker(
+        {
+            "a": {"ets": _punkter(10, 11), "sesongnaiv": _punkter(10, 12)},
+            "b": {"ets": _punkter(10, 12), "sesongnaiv": _punkter(10, 11)},
+            "c": {"ets": _punkter(10, 11), "sesongnaiv": _punkter(10, 11)},
+        }
+    )
+    sammendrag = lag_sammendrag(produkter, metrikker)
     assert (sammendrag.m, sammendrag.n) == (3, 1)
 
 
+@pytest.mark.parametrize(
+    ("lengde", "dommer", "backtest"),
+    [
+        # ets_slaar utenfor S: uten salg skal dommeren være kan_ikke_sammenlignes.
+        (36, "ets_slaar", {"ets": _punkter(0, 0), "sesongnaiv": _punkter(0, 1)}),
+        # Dommeren er ikke satt ved begge: n ville blitt 0 uten feil.
+        (36, None, {"ets": _punkter(10, 10), "sesongnaiv": _punkter(10, 12)}),
+        # Feil retning: ETS taper, men dommeren sier ets_slaar.
+        (36, "ets_slaar", {"ets": _punkter(10, 12), "sesongnaiv": _punkter(10, 11)}),
+        # Lik sum_avvik, men dommeren sier ets_taper.
+        (36, "ets_taper", {"ets": _punkter(10, 11), "sesongnaiv": _punkter(10, 11)}),
+        # Bare baseline har aldri dommer.
+        (24, "ets_slaar", {"sesongnaiv": _punkter(10, 12)}),
+    ],
+)
+def test_vakt_dommer_maa_stemme_med_metrikkene(
+    lengde: int, dommer: Dommer | None, backtest: dict[Prognosemodell, tuple[BacktestPunkt, ...]]
+) -> None:
+    with pytest.raises(KjoringFeil, match="dommer"):
+        lag_sammendrag((_produkt("a", lengde, dommer),), lag_metrikker({"a": backtest}))
+
+
 def _gyldig() -> tuple[tuple[Produkt, ...], dict[str, dict[Prognosemodell, BacktestMetrikk]]]:
-    produkter = (_produkt("a", 36), _produkt("b", 24), _produkt("c", 12))
+    produkter = (_produkt("a", 36, "ets_slaar"), _produkt("b", 24), _produkt("c", 12))
     metrikker = lag_metrikker(
         {
             "a": {"ets": _punkter(5, 5), "sesongnaiv": _punkter(5, 6)},
@@ -200,7 +229,7 @@ def test_ukjent_modell_i_backtesten() -> None:
 
 
 def test_ulik_sum_faktisk_for_modellene() -> None:
-    produkter = (_produkt("a", 36),)
+    produkter = (_produkt("a", 36, "lik"),)
     metrikker = lag_metrikker({"a": {"ets": _punkter(5, 5), "sesongnaiv": _punkter(6, 6)}})
     with pytest.raises(KjoringFeil):
         lag_sammendrag(produkter, metrikker)
@@ -209,7 +238,7 @@ def test_ulik_sum_faktisk_for_modellene() -> None:
 def test_deterministisk_og_uavhengig_av_rekkefoelge() -> None:
     produkter = (
         _produkt("b", 36, "ets_slaar"),
-        _produkt("a", 36),
+        _produkt("a", 36, "ets_taper"),
         _produkt("c", 24),
     )
     backtest = {

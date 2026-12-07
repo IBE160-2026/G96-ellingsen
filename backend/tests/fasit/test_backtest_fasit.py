@@ -237,6 +237,6 @@ def test_bare_baseline_er_utenfor_s() -> None:
     assert sammendrag.m == 2
     assert sammendrag.total_wape.sesongnaiv == 24 / 210
 
-    d_begge = _produkt("D", 36, None)
+    d_begge = _produkt("D", 36, "lik")
     med_d = {**metrikker, "D": {**metrikker["D"], "ets": metrikker["D"]["sesongnaiv"]}}
     assert lag_sammendrag((*PRODUKTER[:3], d_begge, PRODUKTER[4]), med_d).m == 3
