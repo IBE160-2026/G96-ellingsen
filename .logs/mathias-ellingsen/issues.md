@@ -77,3 +77,5 @@
 - [x] 2026-12-05 [retro-epic-4](967-2026-12-05-17-54-03-retro-epic-4.md) — forhåndssjekk av backtesten på syntetiske data før speccene for Epic 5 skrives (tiltak 2 i retroen for Epic 4) (løst 2026-12-05: allerede gjort i spiken etter Story 2.1, `docs/research/teknisk.md`: ETS-WAPE 0,106 mot 0,140, dekning 80,8 %)
 - [x] 2026-12-05 [retro-epic-4](967-2026-12-05-17-54-03-retro-epic-4.md) — avgjør når Epic 4 settes til `done` (står som `in-progress` etter retroen) (løst 2026-12-05: `epic-4` er `done` etter at AD-5 ble oppdatert)
 - [x] 2026-12-07 [story-5-1-rullerende-backtest](965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md) — Story 5.1 står som review; sett den til done etter gjennomgang og legg da inn en ny innførsel i docs/ki-logg.md (løst 2026-12-07)
+- [ ] 2026-12-08 [story-5-2-wape-dekning-totaler](963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md) — 5.3: vurder sjekk av at dommer stemmer med mengden S (reviewfunn 6)
+- [ ] 2026-12-08 [story-5-2-wape-dekning-totaler](963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md) — ki-logg-innførsel for Story 5.2 når den settes til done
