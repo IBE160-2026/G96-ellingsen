@@ -832,3 +832,27 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Retro-dokument](../_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/967-2026-12-05-17-54-03-retro-epic-4.md](../.logs/mathias-ellingsen/967-2026-12-05-17-54-03-retro-epic-4.md)
+
+## 2026-12-07 — Story 5.1: Rullerende backtest i kjernen
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 5.1 og fortsatte der forrige økt stoppet. Da lå `backtest.py`, `test_backtest.py` og endringene i `modeller.py` og `typer.py` i arbeidstreet uten commit. Jeg ba KI-en sjekke speccen, sprint-status og diffen, fullføre det som manglet og kjøre kodegjennomgangen. Jeg ba også om at to presiseringer sto i speccen: lekkasjetesten skal være sett rød (R2), og `avvik` og `i_spenn` skal regnes fra avrundede heltall og testes med tall regnet for hånd. Begge sto allerede der fra godkjenningen.
+
+**Hva KI-en gjorde:**
+- **Kjernen:** `domene/backtest.py` er ny. Den gjør ett `cross_validation`-kall per modell (`h=1`, `n_windows=6`, `step_size=1`, `level=[80]`), og hvilke modeller som backtestes, leses fra `backtest_nivaa`. Resultatet er `BacktestPunkt` med `opprinnelse`, `maaned`, `faktisk`, P10, P50 og P90 som heltall, `avvik` og `i_spenn`.
+- **Felles etterbehandling:** trinnene (1)–(3) står ett sted, i `rund_p_verdier` i `modeller.py`, og brukes både av prognosen og av backtesten. `lag_prognose` oppfører seg som før.
+- **Tester:** `test_backtest.py` har 46 tester. De dekker alle radene i matrisen, en spion på `cross_validation`, AC-en mot `syntetisk.csv` og determinisme.
+- **Heltallene:** `test_avvik_og_spenn_fra_heltallene` bruker tall regnet for hånd. Rå P50 11,6 blir 12, så faktisk 10 gir avvik 2 og ikke 1,6. Rå P90 9,6 blir 10, så faktisk 10 gir `i_spenn` sann. Testen ble rød da avvik og spenn ble regnet fra de rå verdiene.
+
+**Lekkasjetesten:** Implementeringsagenten prøvde først bare svake varianter. De la fremtidige verdier til P-verdiene etter at modellen hadde kjørt, i stedet for at modellen selv så data etter opprinnelsen. Den ekte lekkasjen ble sjekket i etterkant, da KI-en kontrollerte diffen. Treningsserien fikk neste måneds salg, så modellen ved hver opprinnelse så fasiten for måneden den skulle treffe. Da ble `test_endret_siste_maaned_endrer_ikke_p_verdiene` rød. Fila ble lagt tilbake, og testen er grønn.
+
+**Gjennomgang:** Tre uavhengige reviewere ga 13 funn:
+- **Rettet:** 2. `test_syntetisk` sjekker nå `unique_id` per kall, punktene for alle backtestede produkter og at datasettet har produkter på alle tre nivåer. To docstrings ble oppdatert.
+- **Avvist:** 11, med begrunnelse i speccen. Ingenting ble utsatt.
+
+**Resultat:** KI-en kjørte 379 tester grønt i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte testene selv fra `backend/` med 379 bestått. Story 5.1 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen fra denne storyen. Metrikker, dommer og kobling inn i pipeline, DB og API kommer i 5.2–5.4.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-1-rullerende-backtest-i-kjernen.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md](../.logs/mathias-ellingsen/965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md)

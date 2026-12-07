@@ -1,0 +1,48 @@
+# Epic 5 Context: Backtest mot sesongnaiv baseline
+
+<!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
+
+## Goal
+
+Kari skal kunne se om ETS treffer bedre enn «samme måned i fjor». Modellene etterprøves rullerende på de siste 6 månedene. Resultatet er WAPE og intervalldekning per produkt og totalt, en dommer per produkt, flagget *ETS taper*, full rangering av produktlisten med WAPE og et WAPE-sammendrag. Alt regnes én gang i kjernen, lagres i samme transaksjon som resten av datasettet og serveres uendret av API-et, slik at Kari kan regne tallene etter. Etter epicen kjøres hele løpet (validering, prognose og backtest) i én forespørsel innen 60 s for 200 produkter × 36 måneder, og FR-7 er ferdig. Prinsippet *baseline først* gjelder: ETS får aldri en WAPE uten at baseline har en ved siden av.
+
+## Stories
+
+- Story 5.1: Rullerende backtest i kjernen
+- Story 5.2: WAPE, intervalldekning og totaler
+- Story 5.3: Dommer, flagget *ETS taper* og rangering med WAPE
+- Story 5.4: Backtest i opplastingen og i API-et
+- Story 5.5: Svartid for et datasett på Karis størrelse
+
+## Requirements & Constraints
+
+- **Backtest:** rullerende, 6 opprinnelser, horisont 1 måned, steg 1. De 6 `maaned`-verdiene er de 6 siste månedene i datasettet, like for alle produktene. Modellen bruker bare historikk til og med opprinnelsen, så en endring etter en opprinnelse endrer ikke punktet for den.
+- **Grenser etter historikklengde:** under 18 måneder gir ingen backtest, 18–29 bare baseline-backtest, og 30 eller mer gir både baseline og ETS. Grensetestene er 17/18 og 29/30. Et produkt med 24–29 måneder får ETS-prognose, men bare baseline-backtest.
+- **WAPE per produkt og modell:** sum_avvik / sum_faktisk over de 6 punktene, `null` når sum_faktisk = 0 (vises som «–»). **Dekning:** antall_treff / antall_punkt (alltid 6). Metrikker finnes bare for modeller som er backtestet.
+- **Totaler over én mengde *S*:** produktene med backtest for begge modellene og sum_faktisk > 0. Total WAPE = Σ sum_avvik / Σ sum_faktisk, og total dekning = Σ antall_treff / Σ antall_punkt over *S*. Total WAPE er ikke snittet av WAPE per produkt. `m` = |S|, `n` = antall i *S* der ETS slår baseline. Når |S| = 0 er `m = n = 0` og alle totaler `null`. Produkter med bare baseline-backtest får WAPE per produkt, men inngår ikke i totalen.
+- **ETS taper:** produktet flagges, begge WAPE-tallene vises, og ETS beholdes som prognosemodell. Like tall gir ikke flagget, og WAPE «–» gir det aldri.
+- **Sortering (FR-19):** flaggede produkter (kort historikk eller ETS taper) først etter WAPE synkende med `null` sist, så uflaggede uten WAPE, så resten etter WAPE synkende. Like verdier sorteres på `produkt_id`.
+- **Kvalitetsmål på det syntetiske datasettet:** F7 = total WAPE for ETS lavere enn for sesongnaiv. F8 = total ETS-dekning mellom 0,65 og 0,95. Spiken mot `syntetisk.csv` med samme oppsett ga ETS 0,106 mot 0,140 og dekning 80,8 %, så begge forventes å holde. Feiler en av dem, føres det som funn i `issues.md`, og testen merkes `pytest.mark.xfail(strict=True)` med `reason` som viser til funnet. Data, seed og intervallnivået (80 %) justeres aldri (SM-C1, SM-C2).
+- **Etterprøvbarhet (NFR-5):** håndskrevne backtest-punkter i heltall med håndregnet WAPE, dekning, totaler og `m` i `backend/tests/fasit/`, inkludert et produkt med sum_faktisk = 0 og et med bare baseline. Punktene sendes direkte til metrikkmodulen, uten AutoETS. Gjennom API-et skal `wape` være lik `sum_avvik / sum_faktisk` fra punktene i samme svar.
+- **Konstruert tap:** `backend/tests/data/ets_taper.csv` (minst 30 måneder, uavhengig av det syntetiske datasettet) der ETS taper gjennom de ekte modellene. Playwright i Epic 6 bruker fila.
+- **Svartid (NFR-7):** 200 × 36 gjennom `POST /api/datasets` gir `201` innen 60 s på den andre kjøringen. Den første kjøringen er oppvarming og måles uten grense. Fila genereres i en midlertidig mappe og sjekkes ikke inn. Testen merkes som treg, kjøres med egen kommando i README, og README oppgir maskinen (prosessor, minne, OS) og målt tid. Nærmer den kalde kjøringen seg `SERVERFRIST_S = 110`, føres det som funn i `issues.md`.
+- **Alt eller ingenting og varighet:** en feil i backtesten gir `500 {rapport}` med koden `kjoring` og null nye rader i alle tabeller. To kjøringer gir identiske punkter. Komma og semikolon gir identisk resultat (F13). Alle fire lese-endepunktene svarer identisk etter at appen er laget på nytt mot samme fil (F11).
+
+## Technical Decisions
+
+- **Ren kjerne (AD-1):** `domene/backtest.py`, `metrikker.py` og `rangering.py` importerer aldri `fastapi`, `sqlalchemy`, `prognos.api` eller `prognos.db`. Produktene behandles sortert på `produkt_id`. `n_jobs=1`, ingen `fallback_model`.
+- **statsforecast-kall (AD-6):** ett `cross_validation(h=1, n_windows=6, step_size=1)`-kall per modell, over alle produktene som skal backtestes med den modellen: `sesongnaiv` for `backtest_nivaa` ∈ {`sesongnaiv`, `begge`}, `ets` for `begge`. Serier med ulik lengde går i samme kall. `freq="MS"`, `level=[80]`, `AutoETS(season_length=12)` og `SeasonalNaive(season_length=12)`, P10 = `-lo-80`, P90 = `-hi-80`. `cutoff` mappes til `opprinnelse` og `ds` til `maaned`, begge `ÅÅÅÅ-MM`, med `maaned` = `opprinnelse` + 1. Grensene finnes bare i `domene/nivaa.py`, og backtesten leser `backtest_nivaa` derfra.
+- **Etterbehandling (AD-5, med korrigeringen fra 2026-12-05):** samme rekkefølge som i prognosen: (1) sjekk at verdiene er endelige, (2) `rund_ikke_negativ`, (3) sjekk P10 ≤ P50 ≤ P90. `rund_ikke_negativ` kaster selv `KjoringFeil` ved NaN eller inf, men kallerens sjekk står fortsatt først. Et unntak fra selve `cross_validation`-kallet er en kjøringsfeil med koden `kjoring`, ikke `uventet`. Stakken logges, og ingenting lagres. `avvik` = |faktisk − p50| og `i_spenn` = p10 ≤ faktisk ≤ p90 regnes fra heltallene. Med nøyaktig 12 treningspunkter gir SeasonalNaive P10 = P50 = P90, og det er akseptert.
+- **Dommer og flagg (AD-7):** `dommer` = `null` når `backtest_nivaa ≠ begge`, ellers `kan_ikke_sammenlignes` når sum_faktisk = 0, ellers en sammenligning av heltallene `sum_avvik[ets]` og `sum_avvik[sesongnaiv]`: `ets_slaar`, `ets_taper` eller `lik`. `flagg_ets_taper` = (`dommer = ets_taper`). `liste_wape` = ETS-WAPE ved `begge`, ellers baseline-WAPE, ellers `null`. WAPE sammenlignes som brøken sum_avvik / sum_faktisk, ikke som flyttall, slik at rekkefølgen er stabil. `rang` = 1…N.
+- **Lagret, ikke regnet ved lesing (AD-3, AD-4):** nye tabeller `backtest_punkt` (per produkt, modell og `maaned`: `opprinnelse`, `faktisk`, `p10`, `p50`, `p90`, `avvik`, `i_spenn`) og `backtest_metrikk` (per produkt og modell: `antall_punkt`, `sum_faktisk`, `sum_avvik`, `wape`, `antall_treff`, `dekning`). `produkt` får `dommer`, `flagg_ets_taper`, `liste_wape` og `rang`, og `datasett.sammendrag` = {`total_wape`: {sesongnaiv, ets}, `total_dekning`: {sesongnaiv, ets}, `n`, `m`}. Ingen SQL-`SUM`/`AVG` og ingen TS-kode regner WAPE, dekning, summer eller rekkefølge.
+- **Pipeline og lagring (AD-2):** rekkefølgen er validering, utfylling, klassifisering, prognose, scenarioer, backtest, metrikker, dommer, rang og sammendrag. `db/innlasting.py::last_inn_datasett` er eneste vei inn og skriver alt i én transaksjon. Kjøretiden per pipelinesteg logges på INFO til stdout. `SKJEMAVERSJON` økes, og en fil med forrige versjon stopper backend (AD-13).
+- **API (AD-9):** `GET …/products/{produkt_id:path}` får `backtest{sesongnaiv, ets}`, der hver er `null` eller `{metrikk{antall_punkt, sum_faktisk, sum_avvik, wape, antall_treff, dekning}, punkter[{maaned, opprinnelse, faktisk, p10, p50, p90, avvik, i_spenn}]}`, punktene sortert stigende på `maaned`. `dommer`, `flagg_ets_taper` og `liste_wape` er lagrede verdier. `GET …/products` er sortert på lagret `rang`, og `GET /api/datasets/{id}` har `sammendrag` fra kjernen.
+- **Trådpool og lås (AD-10):** pipelinen kjøres i `run_in_threadpool` under den prosessvide låsen. Serverfristen er 110 s, og klienten gir opp etter 120 s.
+- **Konvensjoner:** norsk snake_case uten alias (`ae`/`oe`/`aa`). Modell-id-ene er `ets` og `sesongnaiv`. P-verdier, summer og avvik er heltall i JSON. WAPE og dekning er urundede brøker 0–1. `null` betyr udefinert, aldri 0. Ingen miljøvariabler, og konstantene ligger i `konstanter.py`.
+- **Tester:** kjernen testes med pytest uten DB. Skalltestene følger AD-14 (`lag_app(db_sti)`, midlertidig fil, `ASGITransport`), og F11 testes ved å lage appen på nytt. Kjør fra `backend/` med `uv run pytest`. En akseptkriterietest teller først når den er sett rød (R2), og fasittester sammenligner med uavhengige konstanter.
+
+## Cross-Story Dependencies
+
+- **Epic 3 og 4 (ferdige):** `nivaa.py` setter allerede `backtest_nivaa` og `flagg_kort_historikk`. `rangering.py` setter i dag `rang` uten WAPE og avviser `liste_wape`, og sammendraget er en tom plassholder. Epic 5 utvider disse. Gjenbruk `rund_ikke_negativ`, modelloppsettet i `modeller.py`, `last_inn_datasett`, låsen, serverfristen og rapportkoden `kjoring`. Ingen ny innlastingsvei.
+- **Innad i epicen:** 5.1 lager punktene. 5.2 regner metrikker og totaler fra punktene. 5.3 setter dommer og `n` fra metrikkene, og rang fra `liste_wape`. 5.4 kobler 5.1–5.3 inn i pipelinen, skjemaet og API-et, og tester F7 og F8. 5.5 måler svartiden for hele løpet og bruker generatorvalget for stort datasett fra Story 2.2.
+- **Epic 6:** backtest-tabellen, WAPE-oversikten («n av m») og produktlisten leser feltene fra 5.4 uendret. Frontend velger tilstand i backtest-tabellen bare ut fra `backtest_nivaa` og sorterer aldri på nytt. Feltnavnene her blir zod-kontrakten. Playwright laster opp `ets_taper.csv`.

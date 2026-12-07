@@ -129,6 +129,24 @@ class Prognosemaaned:
 
 
 @dataclass(frozen=True)
+class BacktestPunkt:
+    """Ett backtest-punkt for én modell (AD-6, AD-9). Feltene i rekkefølgen fra AD-9.
+
+    P-verdiene er avrundede heltall med P10 ≤ P50 ≤ P90. `avvik` = |faktisk − p50|
+    og `i_spenn` = p10 ≤ faktisk ≤ p90, regnet fra heltallene (AD-5).
+    """
+
+    maaned: str
+    opprinnelse: str
+    faktisk: int
+    p10: int
+    p50: int
+    p90: int
+    avvik: int
+    i_spenn: bool
+
+
+@dataclass(frozen=True)
 class Scenariomaaned:
     """Én horisontmåned som scenarioer: Pessimistisk = P10, Forventet = P50, Optimistisk = P90."""
 
