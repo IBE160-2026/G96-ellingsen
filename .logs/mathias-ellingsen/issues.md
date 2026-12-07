@@ -79,5 +79,5 @@
 - [x] 2026-12-07 [story-5-1-rullerende-backtest](965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md) — Story 5.1 står som review; sett den til done etter gjennomgang og legg da inn en ny innførsel i docs/ki-logg.md (løst 2026-12-07)
 - [x] 2026-12-08 [story-5-2-wape-dekning-totaler](963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md) — 5.3: vurder sjekk av at dommer stemmer med mengden S (reviewfunn 6) (løst 2026-12-08: vakt i `lag_sammendrag`, Story 5.3)
 - [x] 2026-12-08 [story-5-2-wape-dekning-totaler](963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md) — ki-logg-innførsel for Story 5.2 når den settes til done (løst 2026-12-08)
-- [ ] 2026-12-08 [story-5-3-dommer-og-rangering](962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md) — Story 5.3 står på review: gjennomgang, sett done og skriv innførsel i docs/ki-logg.md
+- [x] 2026-12-08 [story-5-3-dommer-og-rangering](962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md) — Story 5.3 står på review: gjennomgang, sett done og skriv innførsel i docs/ki-logg.md (løst 2026-12-08)
 - [ ] 2026-12-08 [story-5-3-dommer-og-rangering](962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md) — 5.4: når `{}` fjernes fra `sett_rang`-kallet, må `sett_rang` kreve fullt samsvar med metrikkene (deferred-work, reviewfunn 1)

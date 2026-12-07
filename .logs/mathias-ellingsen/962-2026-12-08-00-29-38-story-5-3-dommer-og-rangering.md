@@ -27,8 +27,8 @@ Bygge Story 5.3 med `bmad-build` og vurdere punktet i `issues.md` om en sjekk av
   - 5.2-testene har fått dommere som stemmer med metrikkene. Fasitliteralene er uendret.
   - Mutasjonene er ført i speccen (R2).
 - Review: 13 funn. 6 ble rettet direkte, 6 avvist og 1 utsatt til 5.4 (`deferred-work.md`). Triageloggen står i speccen.
-- PowerShell (R3): 440 tester grønne. Speccen er `done`, og storyen står på `review` i sprint-status.
+- PowerShell (R3): 440 tester grønne. Mathias kjørte testene selv fra `backend/` (440 bestått), og Story 5.3 er nå `done` i sprint-status.
+- Ny innførsel i `docs/ki-logg.md`. Koden ligger i `16d41af`.
 
 ### Åpne punkter
-- Story 5.3 står på `review`. Gjennomgang, sett `done` og skriv innførsel i `docs/ki-logg.md`.
 - Story 5.4: når `{}` fjernes fra `sett_rang`-kallet, må `sett_rang` kreve fullt samsvar med metrikkene (`deferred-work.md`, reviewfunn 1).
