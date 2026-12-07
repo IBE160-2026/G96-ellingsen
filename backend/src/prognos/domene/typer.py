@@ -147,6 +147,23 @@ class BacktestPunkt:
 
 
 @dataclass(frozen=True)
+class BacktestMetrikk:
+    """Metrikkene for én modell og ett produkt over backtest-punktene (AD-4, AD-9).
+
+    Feltene i rekkefølgen fra AD-9. `wape` = `sum_avvik / sum_faktisk`, `None`
+    når `sum_faktisk` = 0 (udefinert, aldri 0). `dekning` = `antall_treff /
+    antall_punkt`. Brøkene er urundede.
+    """
+
+    antall_punkt: int
+    sum_faktisk: int
+    sum_avvik: int
+    wape: float | None
+    antall_treff: int
+    dekning: float
+
+
+@dataclass(frozen=True)
 class Scenariomaaned:
     """Én horisontmåned som scenarioer: Pessimistisk = P10, Forventet = P50, Optimistisk = P90."""
 

@@ -856,3 +856,27 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-1-rullerende-backtest-i-kjernen.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md](../.logs/mathias-ellingsen/965-2026-12-07-23-52-18-story-5-1-rullerende-backtest.md)
+
+## 2026-12-08 — Story 5.2: WAPE, intervalldekning og totaler
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 5.2. Ved godkjenningen av speccen la jeg til et krav: når sum_faktisk = 0, skal WAPE være `None`, ikke en feil og ikke en divisjon med null, og produktet skal ikke være med i *S*. Fasittesten skal sjekke begge deler.
+
+**Hva KI-en gjorde:**
+- **Kjernen:** `domene/metrikker.py` er ny, med `regn_metrikk`, `lag_metrikker` og `lag_sammendrag`. `BacktestMetrikk` er lagt til i `typer.py`. Totalene regnes over *S* som Σ sum_avvik / Σ sum_faktisk og Σ treff / Σ punkter. `n` telles fra den lagrede `dommer` (AD-4), så `n` er 0 til 5.3 setter dommeren.
+- **Fasit (NFR-5):** `tests/fasit/test_backtest_fasit.py` har håndskrevne heltallspunkter for fem produkter: to i *S* med ulik sum_faktisk, ett med `begge` og sum_faktisk = 0, ett med bare baseline og ett uten backtest. Total ETS-WAPE er 21/210 = 0,1, mens snittet per produkt er 0,48.
+- **Kravet mitt:** testen ble sett rød både med produktet tatt med i *S* og med `wape` = 0 i stedet for `None`. KI-en kjørte begge mutasjonene selv i hovedsesjonen.
+
+**Feil påstand om rød test:** Implementeringsagenten listet «dekning regnet fra P-verdiene i stedet for `i_spenn`» blant mutasjonene som ga rød test. Det stemte ikke. Alle testpunktene var konsistente, så en kode som regnet avvik og treff på nytt fra P-verdiene, ville også vært grønn. En av reviewerne pekte på at ingen test viste at de lagrede `avvik` og `i_spenn` brukes. Da agenten skrev testen som manglet, ble omregningen bare fanget av den nye testen, og den gamle påstanden var dermed motbevist. Lærdom: en påstand om at en test er sett rød, er ikke bevis før noen andre har sjekket den (R2).
+
+**Gjennomgang:** Tre uavhengige reviewere ga 13 funn:
+- **Rettet:** 4, alle i testene. To er nye tester: én for de lagrede verdiene og én som sjekker at de håndskrevne fasitradene henger sammen. De to andre er et `Produkt` der feltene ikke hang sammen, og typeannoteringer.
+- **Avvist:** 9, med begrunnelse i speccen. Ingenting ble utsatt.
+- **Til 5.3:** en sjekk på at `dommer` stemmer med *S* skal vurderes der.
+
+**Resultat:** KI-en kjørte 408 tester grønt i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte testene selv fra `backend/` med 408 bestått. Story 5.2 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Sjekken av `dommer` mot *S* skal vurderes i 5.3. Pipeline, DB og API kommer i 5.4.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-2-wape-intervalldekning-og-totaler.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md](../.logs/mathias-ellingsen/963-2026-12-08-00-11-08-story-5-2-wape-dekning-totaler.md)
