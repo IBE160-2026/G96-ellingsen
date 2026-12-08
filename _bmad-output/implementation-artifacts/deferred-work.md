@@ -54,7 +54,19 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md`
   summary: I 6.2 vises ikke GET-feil. Feiler detaljen (404, *Ingen kontakt* etter nytt forsøk, tidsavbrudd), står `Skeleton` med `aria-busy="true"` uten slutt. Feiler lista, er velgeren tom. Feiler lista etter en 201, finnes ikke den nye id-en blant valgene. 6.3 må lese `detalj.isError`/`liste.error`.
   evidence: `components/dashbord.tsx` sender `detalj.data?.rapport ?? null` til `Valideringsrapport`, der `null` betyr «laster». Ingen kode leser `error`. Intent i 6.2 legger visningen av *Ingen kontakt* og feil i 6.3 (reviewfunn 9).
+  resolved: 2026-12-08. `dashbord.tsx` viser *Ingen kontakt* når lista eller detaljen for valgt datasett feiler etter nye forsøk, ved bytte (velgeren går tilbake) og når oppfølgingen etter 201 feiler (forrige valg står). «Lukk» henter på nytt når ingen godkjent rapport finnes. Dekket i `e2e/feil.spec.ts` (`spec-6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-ingen-kontakt.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md`
   summary: Når opplastingen ender med 409, 500 eller *Ingen kontakt* og det ikke finnes noen `<h2>` (detaljen laster eller har feilet), står fokus på den skjulte lasteboksen. `fokus` står da på `"rapport"` til neste `<h2>` dukker opp. 6.3 gir disse utfallene en rød rapport med `<h2>`, og bør sjekke at ventende fokus ikke blir hengende.
   evidence: `useLayoutEffect` i `components/dashbord.tsx` nullstiller `fokus` bare når `maal` finnes (reviewfunn 10, low).
+  resolved: 2026-12-08. 409, 500, tidsavbrudd og *Ingen kontakt* gir nå en rød rapport med `<h2>`, og `useLayoutEffect` setter `fokus` til `null` hver gang den kjører med et mål, også når målet mangler. Testen for hengende fokus i `e2e/feil.spec.ts` er grønn, men mutasjonen (nullstillingen fjernet) gir ikke rødt, fordi ingen kjent vei lenger setter fokus uten et mål (`spec-6-3-...`, Implementation Notes).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-ingen-kontakt.md`
+  summary: Fokus-nullstillingen i `useLayoutEffect` (`dashbord.tsx`) er bygget, men ingen test beviser den. Testen for hengende fokus er grønn også uten nullstillingen (M5 ga 0 røde), og Mathias avgjør om det holder.
+  evidence: Alle veier som setter fokus i 6.3, har et mål i samme render. Etter R2 er testen derfor ikke bevis for nullstillingen.
+  resolved: 2026-12-08. Mathias har besluttet å fjerne nullstillingen, fordi den ikke kan bevises med en test. Fokus-effekten setter nå `fokus` til `null` bare når målet finnes. Testen for hengende fokus beholdes (beslutningsloggen).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-ingen-kontakt.md`
+  summary: Hvis nettleseren melder at den er frakoblet, kan TanStack Query (`networkMode: "online"`) sette GET-spørringene og opplastingen på pause uten feil. Da står lasteboksen uten slutt, og *Ingen kontakt* vises aldri (medium, ikke verifisert).
+  evidence: Funnet fantes før 6.3. Saken avgjøres ved å teste med `context.setOffline(true)` mot `localhost`, eller ved å sette `networkMode: "always"` når backend alltid er lokal.
+  resolved: 2026-12-08. Funnet er bekreftet: uten innstillingen blir testen «dashbordet laster når nettleseren melder at den er frakoblet» rød. Nå har alle `*Sporring` i `sporringer.ts` `networkMode: "always"` (beslutningsloggen). Opplastingen (`useMutation` i `dashbord.tsx`) bruker fortsatt standarden `"online"`.

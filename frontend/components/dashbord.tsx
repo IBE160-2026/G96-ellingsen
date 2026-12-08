@@ -1,8 +1,10 @@
 "use client";
 
-// Dashbordets tilstand (Story 6.2): valgt datasett, opplasting og avvisning.
-// Valgt datasett er det Kari har valgt, ellers første element i lista, som
-// kommer sortert fra backend (nyeste først).
+// Dashbordets tilstand (Story 6.2 og 6.3): valgt datasett, opplasting og de
+// røde rapportene. Valgt datasett er det Kari har valgt, ellers første element
+// i lista, som kommer sortert fra backend (nyeste først). Ved opplasting låses
+// `brukervalg` til datasettet som vises, så forrige valg står hvis opplastingen
+// feiler. Under et bytte viser velgeren `ventende` til hentingen er ferdig.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -15,11 +17,20 @@ import type { Valideringsrapport as Rapport } from "@/lib/api/skjema";
 import {
   datasettDetaljSporring,
   invaliderDatasettListe,
+  noekler,
   useDatasett,
   useDatasettDetalj,
 } from "@/lib/api/sporringer";
 import { MAKS_FILSTOERRELSE } from "@/lib/opplasting";
-import { AVVIST_OVERSKRIFT, DASHBORD_OVERSKRIFT, FIL_FOR_STOR, antallFeil } from "@/lib/tekster";
+import {
+  AVVIST_OVERSKRIFT,
+  DASHBORD_OVERSKRIFT,
+  FIL_FOR_STOR,
+  INGEN_KONTAKT,
+  KJORING_FEILET_OVERSKRIFT,
+  TIDSAVBRUDD,
+  antallFeil,
+} from "@/lib/tekster";
 
 /** Rapporten backend ville gitt ved 413. Ingen forespørsel sendes. */
 const FOR_STOR_RAPPORT: Rapport = {
@@ -31,14 +42,50 @@ const FOR_STOR_RAPPORT: Rapport = {
   antall_kort_historikk: 0,
 };
 
+/** De røde variantene (UX-DR11). */
+type RoedVariant =
+  | { type: "avvist"; rapport: Rapport }
+  | { type: "feilet"; meldinger: string[] }
+  | { type: "ingenKontakt" };
+
 type Fokus = "rapport" | "lastOpp" | null;
+
+type Opplastingssvar = Awaited<ReturnType<typeof lastOpp>>;
+
+type Opplastingsutfall = {
+  utfall: Opplastingssvar;
+  /** `false` når lista eller det nye datasettet ikke kunne hentes etter 201. */
+  oppfoelgingOk: boolean;
+};
+
+/** Den røde varianten for et utfall som ikke er en godkjent opplasting. */
+function roedVariant(utfall: Opplastingssvar | undefined): RoedVariant {
+  switch (utfall?.utfall) {
+    case "rapport":
+      return utfall.rapport.status === "avvist"
+        ? { type: "avvist", rapport: utfall.rapport }
+        : { type: "feilet", meldinger: utfall.rapport.feil.map((f) => f.melding) };
+    case "tidsavbrudd":
+      return { type: "feilet", meldinger: [TIDSAVBRUDD] };
+    // `detail` er ikke en norsk brukertekst (NFR-4), så bare overskriften vises.
+    case "feil":
+    case "ok":
+      return { type: "feilet", meldinger: [] };
+    default:
+      return { type: "ingenKontakt" };
+  }
+}
 
 export function Dashbord() {
   const klient = useQueryClient();
   const [brukervalg, setBrukervalg] = useState<number | null>(null);
-  // 6.2 lagrer bare én avvisning. 6.3 kan gjøre den om til en union.
-  const [avvisning, setAvvisning] = useState<Rapport | null>(null);
+  // Datasettet som hentes etter et bytte. Det lagres som valg først når
+  // hentingen lykkes.
+  const [ventende, setVentende] = useState<number | null>(null);
+  const sisteValg = useRef<number | null>(null);
+  const [roed, setRoed] = useState<RoedVariant | null>(null);
   const [kjoerer, setKjoerer] = useState(false);
+  const [proeverIgjen, setProeverIgjen] = useState(false);
   const [fokus, setFokus] = useState<Fokus>(null);
 
   const rapportOverskrift = useRef<HTMLHeadingElement>(null);
@@ -47,8 +94,8 @@ export function Dashbord() {
   // Samme array så lenge avvisningen er den samme, så `Feilliste` ikke lager
   // `ResizeObserver` på nytt ved hver render.
   const feilmeldinger = useMemo(
-    () => avvisning?.feil.map((f) => f.melding) ?? [],
-    [avvisning],
+    () => (roed?.type === "avvist" ? roed.rapport.feil.map((f) => f.melding) : []),
+    [roed],
   );
 
   const liste = useDatasett();
@@ -56,7 +103,25 @@ export function Dashbord() {
   const valgtId = brukervalg ?? datasett[0]?.id ?? null;
   const detalj = useDatasettDetalj(valgtId);
 
-  // Fokus flyttes etter commit, når målet finnes (UX-DR25).
+  // GET-feil ved første innlasting: lista eller detaljen for valgt datasett
+  // kunne ikke hentes etter nye forsøk (EXPERIENCE.md, UJ-4 *Feil*).
+  const listeFeilet = liste.isError && liste.data === undefined;
+  const detaljFeilet = detalj.isError && detalj.data === undefined;
+  // Bare hentingen Kari selv ba om med «Lukk». Henting i bakgrunnen (for
+  // eksempel ved fokus på fanen) skal ikke få *Ingen kontakt* til å blinke.
+  const henter = proeverIgjen;
+  const visHentefeil = roed === null && ventende === null && !henter && (listeFeilet || detaljFeilet);
+
+  // Fokus til teksten når *Ingen kontakt* for en GET-feil dukker opp.
+  const forrigeHentefeil = useRef(false);
+  useLayoutEffect(() => {
+    if (visHentefeil && !forrigeHentefeil.current) setFokus("rapport");
+    forrigeHentefeil.current = visHentefeil;
+  }, [visHentefeil]);
+
+  // Fokus flyttes etter commit, når målet finnes (UX-DR25). Ingen nullstilling
+  // uten mål: hver vei som setter fokus, har et mål i samme render, så en
+  // nullstilling kunne ikke bevises med en test (beslutningsloggen 2026-12-08).
   useLayoutEffect(() => {
     if (fokus === null) return;
     const maal = fokus === "rapport" ? rapportOverskrift.current : lastOppKnapp.current;
@@ -69,36 +134,50 @@ export function Dashbord() {
   // FR-7: én forespørsel, aldri nye forsøk.
   const opplasting = useMutation({
     retry: 0,
-    mutationFn: async (fil: File) => {
+    // Backend kjører lokalt: opplastingen settes ikke på pause når nettleseren
+    // melder at den er frakoblet (NFR-1, beslutningsloggen 2026-12-08).
+    networkMode: "always",
+    mutationFn: async (fil: File): Promise<Opplastingsutfall> => {
       const utfall = await lastOpp(fil);
       if (utfall.utfall === "rapport" && utfall.status === 201 && utfall.datasett_id !== null) {
         // Lista og rapporten hentes før sløret fjernes, så fokus kan gå rett til
-        // rapportoverskriften.
+        // rapportoverskriften. `invalidateQueries` kaster ikke, så status leses.
         await invaliderDatasettListe(klient);
-        await klient.prefetchQuery(datasettDetaljSporring(utfall.datasett_id));
+        if (klient.getQueryState(noekler.datasett())?.status === "error") {
+          return { utfall, oppfoelgingOk: false };
+        }
+        try {
+          await klient.fetchQuery(datasettDetaljSporring(utfall.datasett_id));
+        } catch {
+          return { utfall, oppfoelgingOk: false };
+        }
       }
-      return utfall;
+      return { utfall, oppfoelgingOk: true };
     },
     // Alle tilstandsendringene i samme kall, så sløret fjernes og det nye
     // valget vises i samme render.
-    onSettled: (utfall) => {
-      if (utfall?.utfall === "rapport") {
-        if (utfall.status === 201 && utfall.datasett_id !== null) {
-          setBrukervalg(utfall.datasett_id);
-        } else if (utfall.rapport.status === "avvist") {
-          setAvvisning(utfall.rapport);
-        }
+    onSettled: (svar) => {
+      const utfall = svar?.utfall;
+      if (utfall?.utfall === "rapport" && utfall.status === 201 && utfall.datasett_id !== null) {
+        if (svar?.oppfoelgingOk) setBrukervalg(utfall.datasett_id);
+        else setRoed({ type: "ingenKontakt" });
+      } else {
+        setRoed(roedVariant(utfall));
       }
-      // 409, 500, *Ingen kontakt* og tidsavbrudd vises i Story 6.3.
       setKjoerer(false);
       setFokus("rapport");
     },
   });
 
   function lastOppFil(fil: File) {
-    setAvvisning(null);
+    setRoed(null);
+    // Et bytte som pågår, avbrytes. Forrige valg blir stående hvis
+    // opplastingen feiler, også når lista endres etter en 201.
+    sisteValg.current = null;
+    setVentende(null);
+    if (brukervalg === null && valgtId !== null) setBrukervalg(valgtId);
     if (fil.size > MAKS_FILSTOERRELSE) {
-      setAvvisning(FOR_STOR_RAPPORT);
+      setRoed({ type: "avvist", rapport: FOR_STOR_RAPPORT });
       setFokus("rapport");
       return;
     }
@@ -106,14 +185,101 @@ export function Dashbord() {
     opplasting.mutate(fil);
   }
 
+  // Det nye datasettet hentes før valget lagres. Feiler hentingen, går velgeren
+  // tilbake til forrige datasett, og *Ingen kontakt* vises.
   function velg(id: number) {
-    setAvvisning(null);
-    setBrukervalg(id);
+    setRoed(null);
+    sisteValg.current = id;
+    setVentende(id);
+    klient.fetchQuery(datasettDetaljSporring(id)).then(
+      () => {
+        if (sisteValg.current !== id) return;
+        sisteValg.current = null;
+        setVentende(null);
+        setBrukervalg(id);
+      },
+      () => {
+        if (sisteValg.current !== id) return;
+        sisteValg.current = null;
+        setVentende(null);
+        setRoed({ type: "ingenKontakt" });
+        setFokus("rapport");
+      },
+    );
   }
 
+  // Fantes ingen godkjent rapport å vise (lista eller første detalj feilet),
+  // hentes den på nytt (beslutning fra Mathias 2026-12-08, valg A). Lista
+  // hentes på nytt også når den har gamle data, for eksempel etter en 201 der
+  // listehentingen feilet, så det nye datasettet kommer med i velgeren.
   function lukk() {
-    setAvvisning(null);
+    setRoed(null);
     setFokus("lastOpp");
+    const nyHenting: Promise<unknown>[] = [];
+    if (liste.isError) nyHenting.push(liste.refetch());
+    if (detaljFeilet) nyHenting.push(detalj.refetch());
+    if (nyHenting.length > 0) {
+      setProeverIgjen(true);
+      void Promise.allSettled(nyHenting).then(() => setProeverIgjen(false));
+    }
+  }
+
+  const vist: RoedVariant | null = roed ?? (visHentefeil ? { type: "ingenKontakt" } : null);
+  const visesId = ventende ?? valgtId;
+
+  function rapport() {
+    if (vist?.type === "avvist") {
+      return (
+        <RoedRapport
+          overskriftRef={rapportOverskrift}
+          onLukk={lukk}
+          overskrift={
+            <>
+              {AVVIST_OVERSKRIFT}{" "}
+              <span className="font-normal text-foreground">
+                · {antallFeil(vist.rapport.feil.length)}
+              </span>
+            </>
+          }
+        >
+          <Feilliste meldinger={feilmeldinger} />
+        </RoedRapport>
+      );
+    }
+    if (vist?.type === "feilet") {
+      return (
+        <RoedRapport
+          overskriftRef={rapportOverskrift}
+          onLukk={lukk}
+          overskrift={KJORING_FEILET_OVERSKRIFT}
+        >
+          {vist.meldinger.map((melding, i) => (
+            <p key={i} className="mt-2 text-table">
+              {melding}
+            </p>
+          ))}
+        </RoedRapport>
+      );
+    }
+    if (vist?.type === "ingenKontakt") {
+      return (
+        <RoedRapport overskriftRef={rapportOverskrift} onLukk={lukk} overskrift={INGEN_KONTAKT} />
+      );
+    }
+    // *Datasett byttes*: et bytte pågår, eller lista eller detaljen hentes på nytt.
+    if (ventende !== null || ((listeFeilet || detaljFeilet) && henter)) {
+      return (
+        <Valideringsrapport key={`laster-${visesId}`} rapport={null} overskriftRef={rapportOverskrift} />
+      );
+    }
+    if (valgtId === null) return null;
+    return (
+      <Valideringsrapport
+        key={valgtId}
+        rapport={detalj.data?.rapport ?? null}
+        overskriftRef={rapportOverskrift}
+      />
+    );
   }
 
   return (
@@ -121,39 +287,14 @@ export function Dashbord() {
       <div data-app-rot="" inert={kjoerer} className="flex min-h-full flex-1 flex-col">
         <Topplinje
           datasett={datasett}
-          valgtId={valgtId}
+          valgtId={visesId}
           onVelg={velg}
           onFil={lastOppFil}
           lastOppRef={lastOppKnapp}
         />
         <main className="flex flex-1 flex-col gap-panel-gap p-panel-padding">
           <h1 className="sr-only">{DASHBORD_OVERSKRIFT}</h1>
-          <div data-omraade="rapport">
-            {avvisning ? (
-              <RoedRapport
-                overskriftRef={rapportOverskrift}
-                onLukk={lukk}
-                overskrift={
-                  <>
-                    {AVVIST_OVERSKRIFT}{" "}
-                    <span className="font-normal text-foreground">
-                      · {antallFeil(avvisning.feil.length)}
-                    </span>
-                  </>
-                }
-              >
-                <Feilliste meldinger={feilmeldinger} />
-              </RoedRapport>
-            ) : (
-              valgtId !== null && (
-                <Valideringsrapport
-                  key={valgtId}
-                  rapport={detalj.data?.rapport ?? null}
-                  overskriftRef={rapportOverskrift}
-                />
-              )
-            )}
-          </div>
+          <div data-omraade="rapport">{rapport()}</div>
           <div className="grid gap-panel-gap lg:grid-cols-[var(--spacing-sidebar-width-compact)_1fr] xl:grid-cols-[var(--spacing-sidebar-width)_1fr]">
             <div data-omraade="produktliste" />
             <div className="flex min-w-0 flex-col gap-panel-gap">

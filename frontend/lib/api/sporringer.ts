@@ -1,5 +1,7 @@
 // Spørringer med TanStack Query (AD-12). Lagrede datasett endres aldri, så
-// dataene blir aldri gamle (`staleTime: Infinity`).
+// dataene blir aldri gamle (`staleTime: Infinity`). Backend kjører lokalt, så
+// hentingene settes ikke på pause når nettleseren melder at den er frakoblet
+// (`networkMode: "always"`, NFR-1, beslutningsloggen 2026-12-08).
 import {
   type QueryClient,
   queryOptions,
@@ -80,6 +82,7 @@ export const datasettSporring = () =>
     queryFn: () => pakkUt(hentDatasett()),
     staleTime: Infinity,
     retry: skalProeveIgjen,
+    networkMode: "always",
   });
 
 export const datasettDetaljSporring = (id: number) =>
@@ -88,6 +91,7 @@ export const datasettDetaljSporring = (id: number) =>
     queryFn: () => pakkUt(hentDatasettDetalj(id)),
     staleTime: Infinity,
     retry: skalProeveIgjen,
+    networkMode: "always",
   });
 
 export const produkterSporring = (id: number) =>
@@ -96,6 +100,7 @@ export const produkterSporring = (id: number) =>
     queryFn: () => pakkUt(hentProdukter(id)),
     staleTime: Infinity,
     retry: skalProeveIgjen,
+    networkMode: "always",
   });
 
 export const produktSporring = (id: number, produkt_id: string) =>
@@ -104,6 +109,7 @@ export const produktSporring = (id: number, produkt_id: string) =>
     queryFn: () => pakkUt(hentProdukt(id, produkt_id)),
     staleTime: Infinity,
     retry: skalProeveIgjen,
+    networkMode: "always",
   });
 
 export function useDatasett() {

@@ -1036,3 +1036,38 @@ Etter tiltak 1 fra retroen for Epic 5 kjørte reviewen selv på nytt mutasjonen 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/956-2026-12-08-22-23-00-story-6-2-topplinje-opplasting-og-valideringsrapport.md](../.logs/mathias-ellingsen/956-2026-12-08-22-23-00-story-6-2-topplinje-opplasting-og-valideringsrapport.md)
+
+## 2026-12-08 — Story 6.3: Rapport ved feilet kjøring, opptatt tjeneste, tidsavbrudd og ingen kontakt
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.3 fra speccen jeg godkjente tidligere samme kveld. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etter reviewen tok jeg selv stilling til de to utsatte funnene.
+
+**Hva som ble laget:**
+- **Røde varianter:** den røde rapporten har nå tre varianter (`avvist`, `feilet` og `ingenKontakt`).
+  - 409 og 500 gir *Kjøring feilet* med backendens melding uendret under. Det gjelder også serverens tidsavbrudd.
+  - Klientens frist på 120 s gir teksten om to minutter.
+  - `{detail}` gir bare overskriften.
+  - Nettverksfeil, 502 og svar som ikke er JSON gir *Ingen kontakt*.
+- **GET-feil:** feiler lista eller detaljen etter nye forsøk, vises *Ingen kontakt*. Ved første innlasting henter «Lukk» på nytt (valg A).
+- **Bytte av datasett:** valget lagres først når hentingen lykkes, ellers går velgeren tilbake. Svar på eldre valg forkastes, og en opplasting avbryter et bytte som pågår.
+- **201 der lista eller det nye datasettet ikke kan hentes etterpå:** forrige valg står, og *Ingen kontakt* vises.
+- **Tester:** `e2e/feil.spec.ts` har 23 tester. «Andre utfall»-løkka i `opplasting.spec.ts` er erstattet.
+
+**Review:** 13 funn. Seks ble rettet:
+- tester for overlappende bytter og for en opplasting under et bytte
+- 404 i GET
+- «Lukk» som feiler igjen
+- bakgrunnshenting som stjal fokus
+- «Lukk» som ikke hentet lista på nytt etter en 201 der oppfølgingen feilet
+- en utdatert kommentar
+
+Fem ble avvist med begrunnelse i speccen. To ble lagt fram for meg. Reviewen kjørte selv mutasjonen der velgeren ikke tilbakestilles, og fikk 3 røde tester (tiltak 1 fra Epic 5).
+
+**Beslutninger etter reviewen:** Fokus-nullstillingen i speccen ble fjernet. Etter 6.3 har hver vei som setter fokus, et mål, så mutasjonen ga 0 røde tester og kunne ikke bevises (R2, samme prinsipp som sorteringen i 5.2). Edge Case Hunter fant at TanStack Query setter hentinger og opplasting på pause når nettleseren melder at den er frakoblet. Da ville appen stått med lasteboks uten slutt uten nett, i strid med NFR-1. Spørringene og opplastingen har nå `networkMode: "always"`. To Playwright-tester dekker det, og begge er sett røde uten innstillingen. Alle beslutningene er ført i beslutningsloggen.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 167/167 og `npx playwright test` 41/41. `uv run pytest` ga 477 grønne og 1 hoppet over, på 171 s, under 2 × 165 s. Story 6.3 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-ingen-kontakt.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/954-2026-12-08-23-05-42-story-6-3-rapport-ved-feilet-kjoering.md](../.logs/mathias-ellingsen/954-2026-12-08-23-05-42-story-6-3-rapport-ved-feilet-kjoering.md)
