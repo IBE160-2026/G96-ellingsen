@@ -964,3 +964,21 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-5-svartid-for-et-datasett-paa-karis-stoerrelse.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/960-2026-12-08-01-39-19-story-5-5-svartid.md](../.logs/mathias-ellingsen/960-2026-12-08-01-39-19-story-5-5-svartid.md)
+
+## 2026-12-08 — Retrospektiv for Epic 5
+
+**Økt:** Kjørte `/bmad-retrospective` (Claude Code) på Epic 5. Jeg ba om en kort retro med vekt på fire ting: F7 og F8 mot spiken, den feilaktige påstanden om en rød test i 5.2, lekkasjetesten i 5.1 og testtiden. Epic 5 skulle settes til `done` etterpå. KI-en leste speccene, sesjonsloggene, `issues.md`, beslutningsloggen og `docs/research/teknisk.md`, og kjørte testene i PowerShell uten `PYTHONIOENCODING`.
+
+**Hva retroen fant:**
+- **F7 og F8:** gjennom API-et ble tallene 0,1057 mot 0,1396 i total WAPE og 0,808 i dekning. Det er de samme tallene som i spiken etter Story 2.1 (0,106, 0,140 og 80,8 %). Forhåndssjekken virket, xfail trengtes ikke, og produksjonskoden regner det samme som spiken.
+- **Påstanden i 5.2:** implementeringen oppga en mutasjon som rød som ikke var det. Reviewen fant hullet i testene, ikke den falske påstanden direkte. Tiltak: reviewen kjører minst én av de oppgitte mutasjonene på nytt.
+- **Lekkasjetesten i 5.1:** den ble sett rød med en realistisk lekkasje, der treningsserien fikk neste måneds salg. Dette er den feilen som ville gitt for gode tall i F7 og F8 uten at noe annet slo ut.
+- **Testtiden:** 68 s → 330 s i 5.4 → 165–179 s etter 5.5. Målet på 136 s er erstattet av den målte tiden (valg A). Resten av tiden ligger i testene som må ha den ekte kjøringen.
+
+**Resultat:** Dommen er *accepted*. Alle fem storyene er `done`, og 477 tester er grønne (1 treg hoppet over) på 166 s. To prosesstiltak er lagt i sprint-status. Epic 5 er satt til `done`. Punktet om å slette `prognos.db` er lukket, fordi databasen allerede har skjemaversjon 4.
+
+**Åpne punkter:** De to tiltakene, som gjelder arbeidet i Epic 6.
+
+**Kilder:**
+- [Retro-dokument](../_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/959-2026-12-08-13-55-00-retro-epic-5.md](../.logs/mathias-ellingsen/959-2026-12-08-13-55-00-retro-epic-5.md)

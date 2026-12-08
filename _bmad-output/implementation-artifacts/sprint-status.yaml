@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-08-2026 13:49
+last_updated: 12-08-2026 13:53
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -62,13 +62,13 @@ development_status:
   4-3-prognose-og-scenarioer-i-opplastingen-og-i-api-et: done
   epic-4-retrospective: done
 
-  epic-5: in-progress
+  epic-5: done
   5-1-rullerende-backtest-i-kjernen: done
   5-2-wape-intervalldekning-og-totaler: done
   5-3-dommer-flagget-ets-taper-og-rangering-med-wape: done
   5-4-backtest-i-opplastingen-og-i-api-et: done
   5-5-svartid-for-et-datasett-paa-karis-stoerrelse: done
-  epic-5-retrospective: optional
+  epic-5-retrospective: done
 
   epic-6: backlog
   6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens: backlog
@@ -166,3 +166,17 @@ action_items:
     owner: "Mathias"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md"
+  - id: "epic-5-retro-item-13-reviewen-kjorer-minst-en-av-mutasjonene"
+    epic: 5
+    action: "Reviewen kjorer minst en av mutasjonene implementeringen oppgir som rod,
+      alltid den for et AC-krav, for storyen settes til done"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md"
+  - id: "epic-5-retro-item-14-epic-6-mal-tiden-for-backend-pakken-ette"
+    epic: 5
+    action: "Epic 6: mal tiden for backend-pakken etter hver story, funn ved over
+      2x fra 165 s; nye spioner og feilinjeksjon far ekte_kjoering"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md"
