@@ -26,6 +26,8 @@ from prognos.main import lag_app
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
 VENTETID_S = 10
+# Story 5.5: låsen og serverfristen testes mot den ekte kjøringen, uten gjenbruk.
+pytestmark = pytest.mark.ekte_kjoering
 
 
 def _feilet(kode: str, melding: str) -> dict[str, object]:

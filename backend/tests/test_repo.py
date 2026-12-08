@@ -14,6 +14,7 @@ README_KOMMANDOER = [
     "uv run uvicorn prognos.main:app --port 8000",
     "npm run dev",
     "uv run pytest",
+    "uv run pytest --treg -m treg",
     "npm test",
     "npx playwright test",
 ]
@@ -31,6 +32,16 @@ def test_readme_har_kommandoen(kommando: str) -> None:
 @pytest.mark.parametrize("versjon", ["3.12", "0.13.x", "22.12"])
 def test_readme_har_versjonene(versjon: str) -> None:
     assert versjon in _readme()
+
+
+def test_readme_har_maskinen_for_svartiden() -> None:
+    # Story 5.5 (NFR-7): prosessor, minne og operativsystem på en linje som starter med «Maskin:».
+    linjer = [linje for linje in _readme().splitlines() if linje.startswith("Maskin:")]
+    assert len(linjer) == 1
+    maskin = linjer[0]
+    assert "GB" in maskin
+    assert "Windows" in maskin or "macOS" in maskin or "Linux" in maskin
+    assert len(maskin.removeprefix("Maskin:").strip()) > 20
 
 
 def test_readme_nevner_automatisk_innlasting() -> None:

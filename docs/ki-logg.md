@@ -935,3 +935,32 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-4-backtest-i-opplastingen-og-i-api-et.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md](../.logs/mathias-ellingsen/961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md)
+
+## 2026-12-08 — Story 5.5: Svartid for et datasett på Karis størrelse
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 5.5 fra en spec jeg hadde godkjent tidligere samme dag. Jeg hadde låst tre valg:
+1. **1B:** lesetestene deler én opplasting, og kjernekjøringen gjenbrukes i testoppsettet. Tester som trenger den ekte kjøringen, slår gjenbruket av.
+2. **2a:** den trege testen styres med flagget `--treg` i `tests/conftest.py`, ikke i `pyproject.toml`.
+3. **A:** blir pakken over 136 s, føres et funn og en ny rad i beslutningsloggen.
+
+**Hva KI-en gjorde:**
+- **NFR-7:** en treg test lager 200 produkter × 36 måneder med generatoren og laster fila opp to ganger gjennom API-et. Begge opplastingene tok rundt 33 s, under grensen på 60 s. Den kalde er langt under 88 s, så det er ingen AD-2-funn.
+- **Felles opplasting:** 16 lesetester bruker nå én opplasting av `syntetisk.csv`, med en egen kopi av databasefila per test. Påstandene er uendret.
+- **Gjenbruk av kjernekjøringen:** `pipeline.kjoer` husker resultatet per filinnhold, bare i `tests/api/conftest.py`. Spioner, feilinjeksjon, lås og serverfrist og F13 er merket `ekte_kjoering`. En egen test viser at gjenbruket er av for dem og på for vanlige tester.
+- **README:** kommandoen `uv run pytest --treg -m treg -s`, maskinen og de målte tidene. En test sjekker kommandoen og `Maskin:`-linjen.
+- **R2:** hver ny test er sett rød, for eksempel med grensen satt til 0,001 s og med feil `datasett_id`.
+
+**Gjennomgang:** Tre uavhengige reviewere ga 14 funn:
+- **Rettet:** 2. Den kalde opplastingen sjekkes nå for `201`, og README-teksten om tidene er gjort entydig.
+- **Avvist:** 11, med begrunnelse i speccen.
+- **Utsatt og avgjort:** 1. En ny feilinjeksjonstest uten markøren kan få et lagret resultat og aldri nå feilen. Jeg valgte ingen vakt i koden, men en regel i `AGENTS.md` om at slike tester skal ha `ekte_kjoering`.
+
+**Testtid:** Pakken gikk fra 325 s til 165 s i PowerShell. Implementeringsagenten målte 179 s underveis. Målet på 136 s ble ikke nådd. Det meste av tiden ligger i testene som må ha den ekte kjøringen. Etter valg A er målet erstattet av den målte tiden i beslutningsloggen, og tidene per gruppe står i `issues.md`.
+
+**Resultat:** KI-en kjørte 477 tester grønt (1 hoppet over) i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte begge testkommandoene selv, og alt var grønt. Story 5.5 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen fra denne storyen. En lokal `backend/data/prognos.db` med skjemaversjon 3 må fortsatt slettes før neste start (AD-13, fra 5.4).
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-5-svartid-for-et-datasett-paa-karis-stoerrelse.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/960-2026-12-08-01-39-19-story-5-5-svartid.md](../.logs/mathias-ellingsen/960-2026-12-08-01-39-19-story-5-5-svartid.md)

@@ -72,6 +72,16 @@ uv run pytest
 
 Kjør kommandoen fra `backend/`, ikke fra rotmappa. Der finnes ingen `pyproject.toml`, så `uv run pytest` stopper med «Failed to spawn: pytest» og «program not found». Er backend-miljøet aktivert, starter pytest, men uten innstillingene i `backend/pyproject.toml`, og mange av testene feiler.
 
+Den trege testen for svartid (NFR-7) kjøres ikke av `uv run pytest`. Den lager 200 produkter × 36 måneder i en midlertidig mappe og laster fila opp to ganger gjennom API-et. Første opplasting er oppvarming. Andre opplasting skal være ferdig innen 60 s. Kjør den fra `backend/`, med `-s` for å se tidene:
+
+```
+uv run pytest --treg -m treg -s
+```
+
+Maskin: AMD Ryzen 5 8400F (6 kjerner, 12 tråder), 16 GB minne, Windows 11 Home 10.0.26300.
+
+Målt 2026-12-08 på maskinen over: 33 s for hver av opplastingene, både den kalde og den varme. Hele testen tok 66 s med generatoren.
+
 Frontend-tester (Vitest), fra `frontend/`:
 
 ```

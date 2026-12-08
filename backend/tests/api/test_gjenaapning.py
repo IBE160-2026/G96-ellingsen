@@ -109,6 +109,7 @@ async def test_ac_svarene_er_like_etter_omstart(db_sti: Path) -> None:
     assert etter == foer
 
 
+@pytest.mark.ekte_kjoering
 async def test_ac_lesing_kjoerer_ikke_pipelinen(
     db_sti: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -126,6 +127,7 @@ async def test_ac_lesing_kjoerer_ikke_pipelinen(
     assert teller.kall == 0
 
 
+@pytest.mark.ekte_kjoering
 async def test_ac_komma_og_semikolon_gir_samme_svar(db_sti: Path) -> None:
     komma = SYNTETISK.read_bytes()
     semikolon = komma.replace(b",", b";")

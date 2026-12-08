@@ -18,6 +18,7 @@ import pytest
 from statsforecast import StatsForecast
 
 import prognos.konstanter
+from tests.conftest import SyntetiskOpplastet
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
 TABELLER = ("datasett", "salg", "produkt", "prognose", "backtest_punkt", "backtest_metrikk")
@@ -104,8 +105,10 @@ def _sjekk_modell(modell_backtest: dict[str, Any], produkt_id: str) -> None:
 # --- Formen per backtest-nivå ------------------------------------------------------------
 
 
-async def test_formen_for_ingen_sesongnaiv_og_begge(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient)
+async def test_formen_for_ingen_sesongnaiv_og_begge(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     detaljer = await _detaljer(klient, datasett_id)
     liste_svar = await _hent(klient, f"/api/datasets/{datasett_id}/products")
     liste = {p["produkt_id"]: p for p in liste_svar}
@@ -151,8 +154,10 @@ async def test_formen_for_ingen_sesongnaiv_og_begge(klient: httpx.AsyncClient) -
         assert liste[produkt_id]["flagg_ets_taper"] == d["flagg_ets_taper"]
 
 
-async def test_nfr5_metrikkene_kan_regnes_etter_fra_punktene(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient)
+async def test_nfr5_metrikkene_kan_regnes_etter_fra_punktene(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     detaljer = await _detaljer(klient, datasett_id)
     antall = 0
     for produkt_id, d in detaljer.items():
@@ -179,24 +184,30 @@ async def test_nfr5_metrikkene_kan_regnes_etter_fra_punktene(klient: httpx.Async
 # --- F7 og F8 på det syntetiske datasettet (SM-C1, SM-C2) ----------------------------------
 
 
-async def test_f7_total_wape_ets_er_lavere_enn_sesongnaiv(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient)
+async def test_f7_total_wape_ets_er_lavere_enn_sesongnaiv(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     sammendrag = (await _hent(klient, f"/api/datasets/{datasett_id}"))["sammendrag"]
     assert sammendrag["m"] > 0
     total_wape = sammendrag["total_wape"]
     assert total_wape["ets"] < total_wape["sesongnaiv"]
 
 
-async def test_f8_total_dekning_ets_er_mellom_065_og_095(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient)
+async def test_f8_total_dekning_ets_er_mellom_065_og_095(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     sammendrag = (await _hent(klient, f"/api/datasets/{datasett_id}"))["sammendrag"]
     assert sammendrag["m"] > 0
     assert 0.65 <= sammendrag["total_dekning"]["ets"] <= 0.95
 
 
-async def test_sammendraget_kan_regnes_etter_fra_detaljene(klient: httpx.AsyncClient) -> None:
+async def test_sammendraget_kan_regnes_etter_fra_detaljene(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
     """AD-4: totalene over S (begge modellene og sum_faktisk > 0), ikke snittet av WAPE."""
-    datasett_id = await _last_opp_id(klient)
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     sammendrag = (await _hent(klient, f"/api/datasets/{datasett_id}"))["sammendrag"]
     detaljer = await _detaljer(klient, datasett_id)
     s = [
@@ -221,8 +232,10 @@ async def test_sammendraget_kan_regnes_etter_fra_detaljene(klient: httpx.AsyncCl
 # --- Rangen ------------------------------------------------------------------------------
 
 
-async def test_listen_er_sortert_paa_rang_etter_fr19(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient)
+async def test_listen_er_sortert_paa_rang_etter_fr19(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     liste = await _hent(klient, f"/api/datasets/{datasett_id}/products")
     assert [p["rang"] for p in liste] == list(range(1, 25))
 
@@ -340,6 +353,7 @@ class _Spionfeil(RuntimeError):
     pass
 
 
+@pytest.mark.ekte_kjoering
 async def test_unntak_fra_cross_validation_gir_500_kjoring_og_ingen_rader(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -364,9 +378,9 @@ async def test_unntak_fra_cross_validation_gir_500_kjoring_og_ingen_rader(
 
 
 async def test_godkjent_opplasting_skriver_backtest_radene(
-    klient: httpx.AsyncClient, db_sti: Path
+    syntetisk_opplastet: SyntetiskOpplastet,
 ) -> None:
-    await _last_opp_id(klient)
+    db_sti = syntetisk_opplastet.db_sti
     # 20 produkter × 2 modeller + 2 med bare baseline = 42 metrikker à 6 punkter.
     rader = _antall_rader(db_sti)
     assert (rader["backtest_metrikk"], rader["backtest_punkt"]) == (42, 42 * 6)

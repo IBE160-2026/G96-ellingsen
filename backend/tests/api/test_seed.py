@@ -130,6 +130,7 @@ async def test_avvist_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: Path) -
     assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
+@pytest.mark.ekte_kjoering
 async def test_feilet_seeding_stopper_oppstarten(
     db_sti: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -189,6 +190,7 @@ class MerketLaas(asyncio.Lock):
         return await super().acquire()
 
 
+@pytest.mark.ekte_kjoering
 async def test_seedingen_venter_paa_laasen(db_sti: Path) -> None:
     app = lag_app(db_sti)
     laas = MerketLaas()

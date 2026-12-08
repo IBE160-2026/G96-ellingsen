@@ -24,6 +24,7 @@ from prognos.domene import pipeline
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import Kjoreresultat
 from prognos.main import lag_app
+from tests.conftest import SyntetiskOpplastet
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
 TABELLER = ("datasett", "salg", "produkt", "prognose", "backtest_punkt", "backtest_metrikk")
@@ -89,6 +90,14 @@ async def _last_opp_id(klient: httpx.AsyncClient, innhold: bytes, filnavn: str) 
     return datasett_id
 
 
+def _sjekk_godkjent(opplastet: SyntetiskOpplastet) -> None:
+    """De samme påstandene som `_last_opp_id`, mot POST-svaret i den felles fiksturen."""
+    assert opplastet.status_code == 201, opplastet.svar
+    assert opplastet.svar["rapport"]["status"] == "godkjent"
+    assert opplastet.svar["rapport"]["feil"] == []
+    assert isinstance(opplastet.datasett_id, int)
+
+
 async def _detalj(
     klient: httpx.AsyncClient, datasett_id: int, produkt_id: str
 ) -> dict[str, Any]:
@@ -132,8 +141,11 @@ async def test_ett_produkt_24_maaneder(klient: httpx.AsyncClient) -> None:
     _sjekk_prognose(detalj)
 
 
-async def test_syntetisk_alle_produkter_og_ingen(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_syntetisk_alle_produkter_og_ingen(
+    syntetisk_opplastet: SyntetiskOpplastet,
+) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
+    _sjekk_godkjent(syntetisk_opplastet)
     liste = (await klient.get(f"/api/datasets/{datasett_id}/products")).json()
     assert sorted(p["produkt_id"] for p in liste) == ALLE_SYNTETISKE
 
@@ -174,8 +186,9 @@ async def test_scenariototal_leses_fra_databasen(
     assert etter["prognose"] == foer["prognose"]
 
 
-async def test_prognoseradene_i_databasen(klient: httpx.AsyncClient, db_sti: Path) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_prognoseradene_i_databasen(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    db_sti, datasett_id = syntetisk_opplastet.db_sti, syntetisk_opplastet.datasett_id
+    _sjekk_godkjent(syntetisk_opplastet)
     with closing(sqlite3.connect(db_sti)) as forbindelse:
         per_produkt = dict(
             forbindelse.execute(
@@ -230,6 +243,7 @@ async def test_ingen_har_tom_prognose_og_null_i_databasen(
 # --- Kjøringsfeil ---------------------------------------------------------------------
 
 
+@pytest.mark.ekte_kjoering
 async def test_kjoringfeil_i_prognosen_gir_500_og_ingen_rader(
     klient: httpx.AsyncClient, db_sti: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -247,6 +261,7 @@ class _Spionfeil(RuntimeError):
     pass
 
 
+@pytest.mark.ekte_kjoering
 async def test_unntak_fra_statsforecast_gir_kjoring_med_stakk(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -297,6 +312,7 @@ async def test_f11_prognose_og_scenariototal_er_like_etter_omstart(db_sti: Path)
     assert len(etter["P-101"]["prognose"]) == 6
 
 
+@pytest.mark.ekte_kjoering
 async def test_f13_komma_og_semikolon_gir_samme_prognose(klient: httpx.AsyncClient) -> None:
     komma = SYNTETISK.read_bytes()
     semikolon = komma.replace(b",", b";")
@@ -311,6 +327,7 @@ async def test_f13_komma_og_semikolon_gir_samme_prognose(klient: httpx.AsyncClie
     assert len((await _detalj(klient, a, "P-101"))["prognose"]) == 6
 
 
+@pytest.mark.ekte_kjoering
 async def test_feil_ved_skriving_av_prognosen_ruller_tilbake_alt(
     klient: httpx.AsyncClient,
     db_sti: Path,

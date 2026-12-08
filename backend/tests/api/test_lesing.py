@@ -19,6 +19,7 @@ from fastapi import FastAPI
 
 import prognos.konstanter
 from prognos.main import lag_app
+from tests.conftest import SyntetiskOpplastet
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
 
@@ -195,8 +196,8 @@ async def test_rapport_med_advarsler_er_lik_post_svaret(klient: httpx.AsyncClien
 # --- GET /api/datasets/{id}/products ------------------------------------------------
 
 
-async def test_produktliste_sortert_paa_rang(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_produktliste_sortert_paa_rang(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     svar = await klient.get(f"/api/datasets/{datasett_id}/products")
     assert svar.status_code == 200
     liste = svar.json()
@@ -245,8 +246,8 @@ async def test_produktliste_foelger_lagret_rang(klient: httpx.AsyncClient, db_st
 # --- GET /api/datasets/{id}/products/{produkt_id} -----------------------------------
 
 
-async def test_produktdetalj_for_p121(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_produktdetalj_for_p121(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     tekst = SYNTETISK.read_text(encoding="utf-8-sig")
     fila = sorted(
         (r["maaned"], int(r["antall"]))
@@ -273,8 +274,8 @@ async def test_produktdetalj_for_p121(klient: httpx.AsyncClient) -> None:
     }
 
 
-async def test_produktdetalj_for_p101(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_produktdetalj_for_p101(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     tekst = SYNTETISK.read_text(encoding="utf-8-sig")
     fila = sorted(
         (r["maaned"], int(r["antall"]))
@@ -382,15 +383,16 @@ async def test_spesielle_tegn_er_url_kodet_i_testen() -> None:
         for rest in ("", "/products", "/products/P-101")
     ],
 )
-async def test_ukjent_datasett_gir_404(klient: httpx.AsyncClient, sti: str) -> None:
-    await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
-    svar = await klient.get(sti)
+async def test_ukjent_datasett_gir_404(
+    syntetisk_opplastet: SyntetiskOpplastet, sti: str
+) -> None:
+    svar = await syntetisk_opplastet.klient.get(sti)
     assert svar.status_code == 404
     assert svar.json() == {"detail": "Fant ikke datasettet."}
 
 
-async def test_ukjent_produkt_gir_404(klient: httpx.AsyncClient) -> None:
-    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+async def test_ukjent_produkt_gir_404(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    klient, datasett_id = syntetisk_opplastet.klient, syntetisk_opplastet.datasett_id
     svar = await klient.get(f"/api/datasets/{datasett_id}/products/P-999")
     assert svar.status_code == 404
     assert svar.json() == {"detail": "Fant ikke produktet."}

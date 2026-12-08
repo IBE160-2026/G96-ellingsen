@@ -23,6 +23,7 @@ from prognos.domene import pipeline
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import Kjoreresultat, Valideringsrapport
 from prognos.main import sett_opp_logging
+from tests.conftest import SyntetiskOpplastet
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
 # Story 5.4: `backtest_punkt` og `backtest_metrikk` skrives i samme transaksjon.
@@ -122,9 +123,9 @@ async def test_godkjent_gir_201_og_lagrer_alt(klient: httpx.AsyncClient, db_sti:
     assert sammendrag["m"] == 20
 
 
-async def test_godkjent_salg_er_lik_fila(klient: httpx.AsyncClient, db_sti: Path) -> None:
-    svar = await _last_opp(klient, SYNTETISK.read_bytes())
-    assert svar.status_code == 201
+async def test_godkjent_salg_er_lik_fila(syntetisk_opplastet: SyntetiskOpplastet) -> None:
+    db_sti = syntetisk_opplastet.db_sti
+    assert syntetisk_opplastet.status_code == 201
 
     tekst = SYNTETISK.read_text(encoding="utf-8-sig")
     fila = {
@@ -249,6 +250,7 @@ async def test_avvist_10_sifre_og_aar_1899(klient: httpx.AsyncClient, db_sti: Pa
 # --- Feilet ---------------------------------------------------------------------
 
 
+@pytest.mark.ekte_kjoering
 async def test_kjoringfeil_gir_500_kjoring_og_ingen_rader(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -270,6 +272,7 @@ async def test_kjoringfeil_gir_500_kjoring_og_ingen_rader(
 
 
 @pytest.mark.parametrize("verdi", [float("nan"), float("inf")])
+@pytest.mark.ekte_kjoering
 async def test_ikke_endelig_wape_gir_500_kjoring_og_ingen_rader(
     klient: httpx.AsyncClient, db_sti: Path, monkeypatch: pytest.MonkeyPatch, verdi: float
 ) -> None:
@@ -290,6 +293,7 @@ async def test_ikke_endelig_wape_gir_500_kjoring_og_ingen_rader(
 
 @pytest.mark.parametrize("felt", ["wape", "dekning"])
 @pytest.mark.parametrize("verdi", [float("nan"), float("inf")])
+@pytest.mark.ekte_kjoering
 async def test_ikke_endelig_metrikk_gir_500_kjoring_og_ingen_rader(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -325,6 +329,7 @@ async def test_ikke_endelig_metrikk_gir_500_kjoring_og_ingen_rader(
         ("total_dekning", "ets"),
     ],
 )
+@pytest.mark.ekte_kjoering
 async def test_ikke_endelig_total_gir_500_kjoring(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -348,6 +353,7 @@ async def test_ikke_endelig_total_gir_500_kjoring(
     assert _antall_rader(db_sti) == INGEN_RADER
 
 
+@pytest.mark.ekte_kjoering
 async def test_uventet_unntak_gir_500_uventet_logget_og_ingen_rader(
     klient: httpx.AsyncClient,
     db_sti: Path,
@@ -368,6 +374,7 @@ async def test_uventet_unntak_gir_500_uventet_logget_og_ingen_rader(
     assert post.exc_info is not None and isinstance(post.exc_info[1], RuntimeError)
 
 
+@pytest.mark.ekte_kjoering
 async def test_skriving_som_feiler_midt_i_ruller_tilbake_alt(
     klient: httpx.AsyncClient, db_sti: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -388,6 +395,7 @@ async def test_skriving_som_feiler_midt_i_ruller_tilbake_alt(
     assert _antall_rader(db_sti) == INGEN_RADER
 
 
+@pytest.mark.ekte_kjoering
 async def test_stakken_logges_til_stdout(
     klient: httpx.AsyncClient,
     monkeypatch: pytest.MonkeyPatch,

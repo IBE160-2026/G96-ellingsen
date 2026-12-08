@@ -108,6 +108,7 @@ def test_konstanten_er_10_mb() -> None:
     assert prognos.konstanter.MAKS_FILSTOERRELSE == GRENSE == 10485760
 
 
+@pytest.mark.ekte_kjoering
 async def test_noeyaktig_grensen_godtas(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
@@ -121,6 +122,7 @@ async def test_noeyaktig_grensen_godtas(
     assert _antall_rader(db_sti) == {"datasett": 1, "salg": 120, "produkt": 120, "prognose": 0}
 
 
+@pytest.mark.ekte_kjoering
 async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
@@ -133,6 +135,7 @@ async def test_ac_grensen_pluss_1_gir_413_uten_pipelinen(
     assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
 
+@pytest.mark.ekte_kjoering
 async def test_ac_ruten_leser_hoeyst_grensen_pluss_1(
     db_sti: Path, pipelinekall: list[str], lest: list[int]
 ) -> None:
@@ -144,6 +147,7 @@ async def test_ac_ruten_leser_hoeyst_grensen_pluss_1(
     assert lest == [GRENSE + 1]
 
 
+@pytest.mark.ekte_kjoering
 async def test_for_stor_fil_mens_laasen_er_tatt_gir_413(
     db_sti: Path, pipelinekall: list[str]
 ) -> None:
