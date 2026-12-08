@@ -84,6 +84,10 @@ describe("tekster.ts", () => {
     ["LUKK", "Lukk"],
     ["HOPP_TIL_PRODUKTLISTEN", "Hopp til produktlisten"],
     ["KOLONNEKRAV", "CSV med kolonnene produkt_id, maaned, antall"],
+    ["DATASETT_ETIKETT", "Datasett"],
+    ["LAST_OPP_CSV", "Last opp CSV"],
+    ["FEIL_I_FILA", "Feil i fila"],
+    ["FIL_FOR_STOR", "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."],
   ])("%s er ordrett", (navn, tekst) => {
     expect((tekster as Record<string, unknown>)[navn]).toBe(tekst);
   });

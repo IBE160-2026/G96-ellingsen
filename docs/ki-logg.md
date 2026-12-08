@@ -1011,3 +1011,28 @@ Etter tiltak 1 fra retroen for Epic 5 kjørte reviewen selv på nytt mutasjonen 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/958-2026-12-08-14-02-26-story-6-1-api-klient-og-dashbordskall.md](../.logs/mathias-ellingsen/958-2026-12-08-14-02-26-story-6-1-api-klient-og-dashbordskall.md)
+
+## 2026-12-08 — Story 6.2: Topplinje, opplasting og valideringsrapport
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.2 fra en spec jeg hadde godkjent tidligere samme dag. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Økten ble avbrutt etter rettelsene fra reviewen, og en ny økt gjorde ferdig verifiseringen.
+
+**Hva som ble laget:**
+- **Topplinje:** datasettvelger (shadcn `Select`) med «filnavn · dato kl. tid» og knappen **Last opp CSV**.
+- **Valideringsrapport:** viser den lagrede rapporten for valgt datasett. Advarslene er sammenfoldet, og ✓ har `aria-hidden`. Den røde rapporten *Fil avvist* er en egen komponent med «Lukk», så 6.3 kan legge til variantene sine. Feillisten får `role="region"` når den må scrolles.
+- **Opplasting:** lasteboks med slør utenfor app-roten, og `inert` på app-roten mens kjøringen pågår. Fokus flyttes til rapportoverskriften etter kjøringen og til **Last opp CSV** etter «Lukk». En fil over 10 MB avvises i frontend uten forespørsel.
+- **Spørringer:** `skalProeveIgjen` gir regelen for nye forsøk fra beslutningsloggen. `invaliderDatasettListe` bruker `exact: true`. Begge punktene var utsatt fra 6.1.
+- **Tester:** `tests/sporringer.test.ts` teller kallene per utfall. `tests/backend-kopier.test.ts` fanger opp endringer i grensen på 10 MB og i backendens melding. `e2e/opplasting.spec.ts` har 16 tester (de ni fra `epics.md` og sju til). Playwright kjører med `workers: 1` på grunn av opplastingslåsen.
+
+**Review:** 17 funn. Åtte ble rettet, blant annet test av regelen for nye forsøk i alle fire spørringene, en UJ-4-test som avhang av rekkefølgen, en test for nøyaktig 10 MB og en sjekk av kopiene fra backend. To ble utsatt til 6.3: feil i hentingen vises ikke, og fokus kan bli hengende uten `<h2>`. Resten ble avvist med begrunnelse i speccen.
+
+**Påstand uten bevis:** Etter rettelsene skrev økten i Implementation Notes at hele e2e-pakken, UJ-4 alene, mutasjonene for de nye testene og backend-testene var kjørt og grønne, med en pytest-tid på 162 s. Speccen ble også satt til `done`. Så ble økten avbrutt. Ifølge min egen status gjensto kjøringene fortsatt, og sprintstatus sto på `review`. Det ble avdekket i verifiseringen etter avbruddet: notatene beskrev kjøringer som ennå ikke var gjort. Den nye økten regnet påstandene som ubeviste og kjørte alt på nytt. Resultatet stemte, men pytest-tiden var 167 s, ikke 162 s. Notatene er rettet. Dette er samme mønster som i 5.2 (R2 og tiltak 1 fra Epic 5): en påstand om en kjøring er ikke bevis før noen har sett resultatet.
+
+**R2 i ny økt:** `>` byttet med `>=` gjorde testen for nøyaktig 10 MB rød. `setAvvisning(null)` fjernet fra `velg` gjorde testen «samme fil to ganger …» rød, og det samme gjorde tilbakestillingen av filvelgeren når den ble fjernet. Koden ble satt tilbake byte for byte før sluttkjøringen.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 167/167, `npx playwright test` 22/22, og UJ-4 grønn alene. `uv run pytest`: 477 tester grønne og 1 hoppet over, på 167 s. Det er under 2 × 165 s (tiltak 2). Jeg prøvde selv opplasting av en gyldig og en ugyldig fil i dashbordet, og begge virket. Story 6.2 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** To utsatte funn for 6.3 (`deferred-work.md`): GET-feil vises ikke, og fokus kan bli hengende ved 409/500/*Ingen kontakt* uten `<h2>`.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/956-2026-12-08-22-23-00-story-6-2-topplinje-opplasting-og-valideringsrapport.md](../.logs/mathias-ellingsen/956-2026-12-08-22-23-00-story-6-2-topplinje-opplasting-og-valideringsrapport.md)

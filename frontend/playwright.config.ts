@@ -10,6 +10,9 @@ const testDb = join(tmpdir(), "prognos-e2e", `${Date.now()}.db`);
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Alle testene deler én backend med opplastingslås (AD-8). To opplastinger i
+  // parallelle workers ville gitt 409.
+  workers: 1,
   reporter: "list",
   use: {
     baseURL: "http://localhost:3000",

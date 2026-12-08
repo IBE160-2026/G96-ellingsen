@@ -38,11 +38,23 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
   summary: `invalidateQueries({ queryKey: ['datasett'] })` treffer etter prefiks også `['datasett', id]`, så regelen «godkjent opplasting invaliderer bare `['datasett']`» krever `exact: true` i 6.2.
   evidence: TanStack Query matcher nøkler etter prefiks som standard. Nøkkelformen er bestilt i AD-12, og 6.1 invaliderer ingenting.
+  resolved: 2026-12-08. `invaliderDatasettListe` i `sporringer.ts` invaliderer `['datasett']` med `exact: true`. Testen i `tests/sporringer.test.ts` var rød med `exact: true` fjernet (`spec-6-2-topplinje-opplasting-og-valideringsrapport.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
   summary: `retry` i TanStack Query står på standardverdien 3. Da vises *Ingen kontakt* først etter omtrent 7 s, og 404 og `rapport` prøves på nytt, selv om `UtfallFeil` er deterministisk. 6.3 og 6.5 avgjør `retry`.
   evidence: `sporringer.ts` setter ikke `retry`. Intent i 6.1: «Hvordan `feil` vises, avgjøres i 6.3 og 6.5». Ingen komponent bruker hookene ennå.
+  decided: 2026-12-08. Mathias: 404 og andre 4xx prøves ikke på nytt. Nettverksfeil og 5xx prøves én gang til, og tidsavbrudd prøves ikke på nytt (beslutningsloggen i `docs/research/research-plan.md`). Bygges i Story 6.2.
+  resolved: 2026-12-08. `skalProeveIgjen` i `sporringer.ts` er `retry` i alle fire `*Sporring`. `tests/sporringer.test.ts` teller kallene for 404, 422, tidsavbrudd (ett) og 503, nettverksfeil og 500 (to). Opplastingen har `retry: 0` (`spec-6-2-topplinje-opplasting-og-valideringsrapport.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
   summary: `sporringer.ts` (`pakkUt`/`UtfallFeil` og formen på `noekler`) har ingen test. Den første storyen som bruker hookene, skal pinne at et utfall som ikke er `ok`, kommer fram som `error.utfall`.
   evidence: Ingen test importerer `sporringer.ts` (grep). Om `pakkUt` kastet `new Error(...)`, ville alt fortsatt vært grønt.
+  resolved: 2026-12-08. `tests/sporringer.test.ts` sjekker formen på `noekler`, at `error` er en `UtfallFeil` med riktig `utfall`, og antall kall (`spec-6-2-topplinje-opplasting-og-valideringsrapport.md`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md`
+  summary: I 6.2 vises ikke GET-feil. Feiler detaljen (404, *Ingen kontakt* etter nytt forsøk, tidsavbrudd), står `Skeleton` med `aria-busy="true"` uten slutt. Feiler lista, er velgeren tom. Feiler lista etter en 201, finnes ikke den nye id-en blant valgene. 6.3 må lese `detalj.isError`/`liste.error`.
+  evidence: `components/dashbord.tsx` sender `detalj.data?.rapport ?? null` til `Valideringsrapport`, der `null` betyr «laster». Ingen kode leser `error`. Intent i 6.2 legger visningen av *Ingen kontakt* og feil i 6.3 (reviewfunn 9).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-topplinje-opplasting-og-valideringsrapport.md`
+  summary: Når opplastingen ender med 409, 500 eller *Ingen kontakt* og det ikke finnes noen `<h2>` (detaljen laster eller har feilet), står fokus på den skjulte lasteboksen. `fokus` står da på `"rapport"` til neste `<h2>` dukker opp. 6.3 gir disse utfallene en rød rapport med `<h2>`, og bør sjekke at ventende fokus ikke blir hengende.
+  evidence: `useLayoutEffect` i `components/dashbord.tsx` nullstiller `fokus` bare når `maal` finnes (reviewfunn 10, low).

@@ -1,6 +1,11 @@
 // Spørringer med TanStack Query (AD-12). Lagrede datasett endres aldri, så
 // dataene blir aldri gamle (`staleTime: Infinity`).
-import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  queryOptions,
+  skipToken,
+  useQuery,
+} from "@tanstack/react-query";
 
 import {
   hentDatasett,
@@ -35,6 +40,34 @@ export class UtfallFeil extends Error {
   }
 }
 
+/**
+ * Regelen for nye forsøk i GET-spørringene (beslutningsloggen 2026-12-08).
+ * Nettverksfeil og 5xx prøves én gang til. 404 og andre 4xx er deterministiske
+ * og prøves ikke på nytt, og heller ikke tidsavbrudd (klientens 120 s), slik at
+ * Kari venter høyst 120 s. `antall` er antall feil før dette forsøket (0 først).
+ */
+export function skalProeveIgjen(antall: number, feil: unknown): boolean {
+  if (antall >= 1 || !(feil instanceof UtfallFeil)) return false;
+  const utfall = feil.utfall;
+  switch (utfall.utfall) {
+    case "ingen_kontakt":
+      return true;
+    case "feil":
+    case "rapport":
+      return utfall.status >= 500;
+    case "tidsavbrudd":
+      return false;
+  }
+}
+
+/**
+ * Etter godkjent opplasting: bare lista `['datasett']` er utdatert. Uten
+ * `exact: true` ville prefiksen også treffe `['datasett', id]`.
+ */
+export function invaliderDatasettListe(klient: QueryClient) {
+  return klient.invalidateQueries({ queryKey: noekler.datasett(), exact: true });
+}
+
 async function pakkUt<T>(utfall: Promise<Utfall<T>>): Promise<T> {
   const svar = await utfall;
   if (svar.utfall === "ok") return svar.data;
@@ -46,6 +79,7 @@ export const datasettSporring = () =>
     queryKey: noekler.datasett(),
     queryFn: () => pakkUt(hentDatasett()),
     staleTime: Infinity,
+    retry: skalProeveIgjen,
   });
 
 export const datasettDetaljSporring = (id: number) =>
@@ -53,6 +87,7 @@ export const datasettDetaljSporring = (id: number) =>
     queryKey: noekler.datasettDetalj(id),
     queryFn: () => pakkUt(hentDatasettDetalj(id)),
     staleTime: Infinity,
+    retry: skalProeveIgjen,
   });
 
 export const produkterSporring = (id: number) =>
@@ -60,6 +95,7 @@ export const produkterSporring = (id: number) =>
     queryKey: noekler.produkter(id),
     queryFn: () => pakkUt(hentProdukter(id)),
     staleTime: Infinity,
+    retry: skalProeveIgjen,
   });
 
 export const produktSporring = (id: number, produkt_id: string) =>
@@ -67,6 +103,7 @@ export const produktSporring = (id: number, produkt_id: string) =>
     queryKey: noekler.produkt(id, produkt_id),
     queryFn: () => pakkUt(hentProdukt(id, produkt_id)),
     staleTime: Infinity,
+    retry: skalProeveIgjen,
   });
 
 export function useDatasett() {
