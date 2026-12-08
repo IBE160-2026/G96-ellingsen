@@ -65,3 +65,29 @@ Mathias tok stilling til de to utsatte reviewfunnene. Fokus-nullstillingen skal 
 ### Åpne punkter
 - Opplastingen (`useMutation` i `dashbord.tsx`) bruker fortsatt `networkMode: "online"`. Melder nettleseren at den er frakoblet, kan opplastingen bli stående på pause bak sløret. Det er ikke testet. Mathias avgjør om den skal få den samme innstillingen.
 - Story 6.3 står på `review`. Etter gjennomgangen settes den til `done`, og det føres en innførsel i `docs/ki-logg.md`.
+
+## 2026-12-08 kl. 23:19 — Mathias Ellingsen
+
+### Oppgave
+Mathias besluttet at opplastingen også skal ha `networkMode: "always"` (NFR-1), med en test som er sett rød uten innstillingen. Beslutningen skal føres i beslutningsloggen, og testene kjøres på nytt. Når alt er grønt, settes Story 6.3 til `done`, og det skrives en innførsel i `docs/ki-logg.md`.
+
+### Plan
+- Sette `networkMode: "always"` i `useMutation` i `dashbord.tsx`. Init-skriptet flyttes til hjelperen `meldFrakoblet` i `e2e/feil.spec.ts`, og det legges til en test for opplasting.
+- R2-kjøring uten innstillingen, ny rad i beslutningsloggen og full testkjøring.
+
+### Resultat
+- `frontend/components/dashbord.tsx`: opplastingen har `networkMode: "always"`, og `retry: 0` står fortsatt (FR-7).
+- `frontend/e2e/feil.spec.ts`: ny test, «opplastingen gir godkjent rapport når nettleseren melder at den er frakoblet». Den er grønn med innstillingen og rød uten (sløret ble stående), kjørt i PowerShell med fila gjenopprettet etterpå.
+- Ny rad i beslutningsloggen, og et notat i speccen.
+- Testene i PowerShell uten `PYTHONIOENCODING`:
+
+  | Kjøring | Resultat |
+  |---|---|
+  | `npm test` | 167/167 |
+  | `tsc` | ingen feil |
+  | `npx playwright test` | 41/41 |
+  | `uv run pytest` | 477 grønne, 1 hoppet over, 171 s |
+- Story 6.3 er `done` i `sprint-status.yaml`, og innførselen står i `docs/ki-logg.md`. Koden ligger i `2e064eb`.
+
+### Åpne punkter
+Ingen.
