@@ -5,10 +5,15 @@
 // i lista, som kommer sortert fra backend (nyeste først). Ved opplasting låses
 // `brukervalg` til datasettet som vises, så forrige valg står hvis opplastingen
 // feiler. Under et bytte viser velgeren `ventende` til hentingen er ferdig.
+//
+// Story 6.4: valgt produkt hører til datasettet. Uten et valg for datasettet
+// som vises, er første rad valgt (autovalg). Produktdetaljen hentes med en gang
+// ved autovalg og klikk, og 200 ms etter siste piltast.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Lasteboks } from "@/components/lasteboks";
+import { Produktliste } from "@/components/produktliste";
 import { Feilliste, RoedRapport } from "@/components/roed-rapport";
 import { Topplinje } from "@/components/topplinje";
 import { Valideringsrapport } from "@/components/valideringsrapport";
@@ -18,8 +23,12 @@ import {
   datasettDetaljSporring,
   invaliderDatasettListe,
   noekler,
+  produkterSporring,
+  produktSporring,
   useDatasett,
   useDatasettDetalj,
+  useProdukt,
+  useProdukter,
 } from "@/lib/api/sporringer";
 import { MAKS_FILSTOERRELSE } from "@/lib/opplasting";
 import {
@@ -49,6 +58,12 @@ type RoedVariant =
   | { type: "ingenKontakt" };
 
 type Fokus = "rapport" | "lastOpp" | null;
+
+/** Et produkt i et bestemt datasett. Gjelder bare når datasettet vises. */
+type Produktvalg = { datasett: number; produkt_id: string };
+
+/** Detaljen hentes 200 ms etter siste piltast (EXPERIENCE.md). */
+const TAST_FORSINKELSE_MS = 200;
 
 type Opplastingssvar = Awaited<ReturnType<typeof lastOpp>>;
 
@@ -87,6 +102,11 @@ export function Dashbord() {
   const [kjoerer, setKjoerer] = useState(false);
   const [proeverIgjen, setProeverIgjen] = useState(false);
   const [fokus, setFokus] = useState<Fokus>(null);
+  // Valgt produkt og produktet som hentes. De er like, bortsett fra de 200 ms
+  // etter en piltast.
+  const [produktvalg, setProduktvalg] = useState<Produktvalg | null>(null);
+  const [hentevalg, setHentevalg] = useState<Produktvalg | null>(null);
+  const tastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rapportOverskrift = useRef<HTMLHeadingElement>(null);
   const lastOppKnapp = useRef<HTMLButtonElement>(null);
@@ -102,15 +122,26 @@ export function Dashbord() {
   const datasett = liste.data ?? [];
   const valgtId = brukervalg ?? datasett[0]?.id ?? null;
   const detalj = useDatasettDetalj(valgtId);
+  const produkter = useProdukter(valgtId);
+  const autovalg = produkter.data?.[0]?.produkt_id ?? null;
+  const valgtProdukt =
+    produktvalg !== null && produktvalg.datasett === valgtId ? produktvalg.produkt_id : autovalg;
+  const hentProdukt =
+    hentevalg !== null && hentevalg.datasett === valgtId ? hentevalg.produkt_id : autovalg;
+  // Detaljen vises i Story 6.5 og 6.6.
+  useProdukt(valgtId, hentProdukt);
+
+  useEffect(() => () => avbrytTast(), []);
 
   // GET-feil ved første innlasting: lista eller detaljen for valgt datasett
   // kunne ikke hentes etter nye forsøk (EXPERIENCE.md, UJ-4 *Feil*).
   const listeFeilet = liste.isError && liste.data === undefined;
   const detaljFeilet = detalj.isError && detalj.data === undefined;
+  const produkterFeilet = produkter.isError && produkter.data === undefined;
   // Bare hentingen Kari selv ba om med «Lukk». Henting i bakgrunnen (for
   // eksempel ved fokus på fanen) skal ikke få *Ingen kontakt* til å blinke.
   const henter = proeverIgjen;
-  const visHentefeil = roed === null && ventende === null && !henter && (listeFeilet || detaljFeilet);
+  const visHentefeil = roed === null && ventende === null && !henter && (listeFeilet || detaljFeilet || produkterFeilet);
 
   // Fokus til teksten når *Ingen kontakt* for en GET-feil dukker opp.
   const forrigeHentefeil = useRef(false);
@@ -147,7 +178,10 @@ export function Dashbord() {
           return { utfall, oppfoelgingOk: false };
         }
         try {
-          await klient.fetchQuery(datasettDetaljSporring(utfall.datasett_id));
+          await Promise.all([
+            klient.fetchQuery(datasettDetaljSporring(utfall.datasett_id)),
+            klient.fetchQuery(produkterSporring(utfall.datasett_id)),
+          ]);
         } catch {
           return { utfall, oppfoelgingOk: false };
         }
@@ -159,7 +193,7 @@ export function Dashbord() {
     onSettled: (svar) => {
       const utfall = svar?.utfall;
       if (utfall?.utfall === "rapport" && utfall.status === 201 && utfall.datasett_id !== null) {
-        if (svar?.oppfoelgingOk) setBrukervalg(utfall.datasett_id);
+        if (svar?.oppfoelgingOk) byttDatasett(utfall.datasett_id);
         else setRoed({ type: "ingenKontakt" });
       } else {
         setRoed(roedVariant(utfall));
@@ -185,18 +219,56 @@ export function Dashbord() {
     opplasting.mutate(fil);
   }
 
-  // Det nye datasettet hentes før valget lagres. Feiler hentingen, går velgeren
-  // tilbake til forrige datasett, og *Ingen kontakt* vises.
+  function avbrytTast() {
+    if (tastTimer.current !== null) clearTimeout(tastTimer.current);
+    tastTimer.current = null;
+  }
+
+  /** Nytt datasett: produktvalget nullstilles, så første rad blir valgt. */
+  function byttDatasett(id: number) {
+    avbrytTast();
+    setProduktvalg(null);
+    setHentevalg(null);
+    setBrukervalg(id);
+  }
+
+  // Klikk og Enter henter med en gang. Piltaster, Home og End henter 200 ms
+  // etter siste tastetrykk, og naboene i det filtrerte utvalget hentes etterpå.
+  function velgProdukt(produkt_id: string, naboer: string[] | null) {
+    if (valgtId === null) return;
+    const id = valgtId;
+    const valg = { datasett: id, produkt_id };
+    avbrytTast();
+    setProduktvalg(valg);
+    if (naboer === null) {
+      setHentevalg(valg);
+      return;
+    }
+    tastTimer.current = setTimeout(() => {
+      tastTimer.current = null;
+      setHentevalg(valg);
+      void klient.prefetchQuery(produktSporring(id, produkt_id)).then(() => {
+        for (const nabo of naboer) void klient.prefetchQuery(produktSporring(id, nabo));
+      });
+    }, TAST_FORSINKELSE_MS);
+  }
+
+  // Det nye datasettet og produktene hentes før valget lagres. Feiler
+  // hentingen, går velgeren tilbake til forrige datasett, og *Ingen kontakt*
+  // vises.
   function velg(id: number) {
     setRoed(null);
     sisteValg.current = id;
     setVentende(id);
-    klient.fetchQuery(datasettDetaljSporring(id)).then(
+    Promise.all([
+      klient.fetchQuery(datasettDetaljSporring(id)),
+      klient.fetchQuery(produkterSporring(id)),
+    ]).then(
       () => {
         if (sisteValg.current !== id) return;
         sisteValg.current = null;
         setVentende(null);
-        setBrukervalg(id);
+        byttDatasett(id);
       },
       () => {
         if (sisteValg.current !== id) return;
@@ -218,6 +290,7 @@ export function Dashbord() {
     const nyHenting: Promise<unknown>[] = [];
     if (liste.isError) nyHenting.push(liste.refetch());
     if (detaljFeilet) nyHenting.push(detalj.refetch());
+    if (produkterFeilet) nyHenting.push(produkter.refetch());
     if (nyHenting.length > 0) {
       setProeverIgjen(true);
       void Promise.allSettled(nyHenting).then(() => setProeverIgjen(false));
@@ -226,6 +299,13 @@ export function Dashbord() {
 
   const vist: RoedVariant | null = roed ?? (visHentefeil ? { type: "ingenKontakt" } : null);
   const visesId = ventende ?? valgtId;
+  // *Datasett byttes* for lista: et bytte venter, eller produktene er ikke
+  // hentet ennå (også når de hentes på nytt etter «Lukk»).
+  const listeLaster =
+    ventende !== null ||
+    liste.isPending ||
+    (listeFeilet && henter) ||
+    (valgtId !== null && produkter.data === undefined && (!produkter.isError || henter));
 
   function rapport() {
     if (vist?.type === "avvist") {
@@ -296,7 +376,17 @@ export function Dashbord() {
           <h1 className="sr-only">{DASHBORD_OVERSKRIFT}</h1>
           <div data-omraade="rapport">{rapport()}</div>
           <div className="grid gap-panel-gap lg:grid-cols-[var(--spacing-sidebar-width-compact)_1fr] xl:grid-cols-[var(--spacing-sidebar-width)_1fr]">
-            <div data-omraade="produktliste" />
+            <div data-omraade="produktliste">
+              <Produktliste
+                // Nytt datasett: søket og telleren starter på nytt, så første
+                // rad, som blir valgt, også er synlig.
+                key={valgtId ?? "ingen"}
+                produkter={produkter.data ?? null}
+                laster={listeLaster}
+                valgt={valgtProdukt}
+                onVelg={velgProdukt}
+              />
+            </div>
             <div className="flex min-w-0 flex-col gap-panel-gap">
               <div data-omraade="graf" />
               <div className="grid gap-panel-gap lg:grid-cols-2">

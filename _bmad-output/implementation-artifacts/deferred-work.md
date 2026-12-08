@@ -70,3 +70,6 @@
   summary: Hvis nettleseren melder at den er frakoblet, kan TanStack Query (`networkMode: "online"`) sette GET-spørringene og opplastingen på pause uten feil. Da står lasteboksen uten slutt, og *Ingen kontakt* vises aldri (medium, ikke verifisert).
   evidence: Funnet fantes før 6.3. Saken avgjøres ved å teste med `context.setOffline(true)` mot `localhost`, eller ved å sette `networkMode: "always"` når backend alltid er lokal.
   resolved: 2026-12-08. Funnet er bekreftet: uten innstillingen blir testen «dashbordet laster når nettleseren melder at den er frakoblet» rød. Nå har alle `*Sporring` i `sporringer.ts` `networkMode: "always"` (beslutningsloggen). Opplastingen (`useMutation` i `dashbord.tsx`) bruker fortsatt standarden `"online"`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-4-produktliste-med-de-svakeste-oeverst-og-soek.md`
+  summary: Feil ved henting av produktdetaljen (`useProdukt`) vises ikke, og «Lukk» henter den ikke på nytt. Må på plass når detaljen vises i Story 6.5/6.6.
+  evidence: `dashbord.tsx` monterer `useProdukt(valgtId, hentProdukt)` uten å bruke `isError`/`refetch`, og `prefetchQuery` svelger feil.

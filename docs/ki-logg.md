@@ -1071,3 +1071,42 @@ Fem ble avvist med begrunnelse i speccen. To ble lagt fram for meg. Reviewen kj�
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-ingen-kontakt.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/954-2026-12-08-23-05-42-story-6-3-rapport-ved-feilet-kjoering.md](../.logs/mathias-ellingsen/954-2026-12-08-23-05-42-story-6-3-rapport-ved-feilet-kjoering.md)
+
+## 2026-12-09 — Story 6.4: Produktliste med de svakeste øverst og søk
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.4 fra speccen jeg godkjente kvelden før. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etterpå kjørte jeg testene og prøvde produktlisten selv, og jeg tok stilling til to punkter fra reviewen.
+
+**Hva som ble laget:**
+- **Produktlisten (`produktliste.tsx`):**
+  - Produktene står i rekkefølgen fra API-et. Frontend sorterer aldri på nytt, og søket bare filtrerer.
+  - Telleren «Viser {x} av {n}» oppdateres 500 ms etter siste tastetrykk.
+  - Lista er en `listbox` med roving tabindex.
+  - Flaggene har Lucide-ikon og tekst. «–» har den skjulte teksten «udefinert» eller «ingen backtest».
+  - Ved bytte av datasett vises `Skeleton` med `aria-busy`.
+- **Dashbordet:**
+  - Valgt produkt hører til datasettet, og første rad velges automatisk.
+  - Ved piltast hentes detaljen 200 ms etter siste tastetrykk, og naboene hentes på forhånd.
+  - GET-feil for produktlista gir *Ingen kontakt*, som i 6.3.
+- **Tester:** `e2e/produktliste.spec.ts` har 17 tester. De dekker testlisten i `epics.md`, I/O-matrisen og `P/1`, `P 1` og `Kjøttboller` gjennom proxyen.
+
+**Review:** 17 funn. Åtte ble rettet:
+- tester for raske piltrykk, Enter og mellomrom, ArrowUp, og at klikk henter med en gang
+- søket tømmes ved bytte av datasett
+- rad som scrolles inn igjen når søket tømmes
+- vakt ved første og siste rad
+- `data-wape` i stedet for en stilklasse i testene
+- en mer stabil tellertest
+
+Ett funn ble utsatt til 6.5/6.6: feil i produktdetaljen vises ikke ennå. Åtte ble avvist med begrunnelse i speccen. Reviewen kjørte to mutasjoner på nytt med egen kode, og begge ga rødt: `encodeURIComponent` fjernet i `klient.ts`, og `aria-hidden="false"` på ikonet (tiltak 1 fra Epic 5).
+
+**Beslutninger etter reviewen:**
+- R2-mutasjonen «`aria-hidden` fjernet» kan ikke gi rødt, fordi lucide-react setter attributtet selv. Testen blir rød med `aria-hidden="false"`. Jeg godtok det som bevis, og avviket fra den låste teksten er ført i speccen.
+- Søket tømmes ved bytte av datasett, så første rad aldri er valgt men skjult. Det er ført i beslutningsloggen.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 172/172 og `npx playwright test` 58/58. `uv run pytest` ga 477 grønne og 1 hoppet over, på 181 s, under 2 × 165 s. Story 6.4 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ett utsatt funn for 6.5/6.6 (`deferred-work.md`): feil ved henting av produktdetaljen vises ikke ennå.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-4-produktliste-med-de-svakeste-oeverst-og-soek.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/952-2026-12-08-23-51-13-story-6-4-produktliste.md](../.logs/mathias-ellingsen/952-2026-12-08-23-51-13-story-6-4-produktliste.md)

@@ -104,6 +104,25 @@ export function ingenTreff(sok: string): string {
 }
 export const TOEM_SOEK = "Tøm søk";
 
+// --- Produktlisten -------------------------------------------------------------
+
+/** Synlig etikett på søkefeltet. */
+export const SOEK_ETIKETT = "Søk produkt-ID";
+/** `aria-label` på `listbox`. */
+export const PRODUKTER_LISTE = "Produkter, svakeste først";
+export const FLAGG_KORT_HISTORIKK = "kort historikk";
+export const FLAGG_ETS_TAPER = "ETS taper";
+
+/**
+ * Tilgjengelig navn på en rad: «P-109, WAPE 24,0 %, flagg: ETS taper». `verdi`
+ * er formatert WAPE, «udefinert» eller «ingen backtest». Flaggene skilles med
+ * «, », og flagg-delen utelates når raden ikke har flagg.
+ */
+export function produktNavn(produkt_id: string, verdi: string, flagg: readonly string[]): string {
+  const navn = `${produkt_id}, WAPE ${verdi}`;
+  return flagg.length > 0 ? `${navn}, flagg: ${flagg.join(", ")}` : navn;
+}
+
 export function viserAv(x: number, n: number): string {
   return `Viser ${formaterAntall(x)} av ${formaterAntall(n)}`;
 }

@@ -54,6 +54,16 @@ describe("tekster.ts", () => {
     );
   });
 
+  it("tilgjengelig navn på en rad i produktlisten", () => {
+    expect(tekster.produktNavn("P-109", `24,0${HARDT}%`, ["ETS taper"])).toBe(
+      `P-109, WAPE 24,0${HARDT}%, flagg: ETS taper`,
+    );
+    expect(tekster.produktNavn("P-121", "udefinert", ["kort historikk", "ETS taper"])).toBe(
+      "P-121, WAPE udefinert, flagg: kort historikk, ETS taper",
+    );
+    expect(tekster.produktNavn("P-101", "ingen backtest", [])).toBe("P-101, WAPE ingen backtest");
+  });
+
   it("de ekstra tekstene", () => {
     expect(tekster.DASHBORD_OVERSKRIFT).toBe("PROGNOS – dashbord");
     expect(tekster.UDEFINERT).toBe("udefinert");
@@ -87,6 +97,10 @@ describe("tekster.ts", () => {
     ["DATASETT_ETIKETT", "Datasett"],
     ["LAST_OPP_CSV", "Last opp CSV"],
     ["FEIL_I_FILA", "Feil i fila"],
+    ["SOEK_ETIKETT", "Søk produkt-ID"],
+    ["PRODUKTER_LISTE", "Produkter, svakeste først"],
+    ["FLAGG_KORT_HISTORIKK", "kort historikk"],
+    ["FLAGG_ETS_TAPER", "ETS taper"],
     ["FIL_FOR_STOR", "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."],
   ])("%s er ordrett", (navn, tekst) => {
     expect((tekster as Record<string, unknown>)[navn]).toBe(tekst);
