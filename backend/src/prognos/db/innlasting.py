@@ -1,7 +1,8 @@
 """Den eneste veien inn i databasen (AD-2, AD-10).
 
 `last_inn_datasett` kjører pipelinen i trådpool og skriver `datasett`, `salg`,
-`produkt` og `prognose` i én `AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
+`produkt`, `prognose`, `backtest_punkt` og `backtest_metrikk` i én
+`AsyncSession`-transaksjon. Den fanger alle unntak selv og gir da
 en `feilet`-rapport, så ingenting lagres og ruten aldri ser et ubehandlet unntak.
 
 Én innlasting om gangen: låsen tas før pipelinen og holdes til pipelinetråden og
@@ -17,7 +18,15 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from prognos.db.modeller import Base, Datasett, Produkt, Prognose, Salg
+from prognos.db.modeller import (
+    BacktestMetrikk,
+    BacktestPunkt,
+    Base,
+    Datasett,
+    Produkt,
+    Prognose,
+    Salg,
+)
 from prognos.domene import pipeline
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import (
@@ -81,11 +90,15 @@ def _ikke_endelige_verdier(resultat: Kjoreresultat) -> bool:
         sammendrag.total_dekning.sesongnaiv,
         sammendrag.total_dekning.ets,
     ]
+    for per_modell in resultat.metrikker.values():
+        for metrikk in per_modell.values():
+            verdier += [metrikk.wape, metrikk.dekning]
     return any(v is not None and not math.isfinite(v) for v in verdier)
 
 
 def _barnerader(datasett_id: int, resultat: Kjoreresultat) -> list[Base]:
-    """Radene i `salg`, `produkt` og `prognose` for datasettet."""
+    """Radene i `salg`, `produkt`, `prognose`, `backtest_punkt` og `backtest_metrikk`
+    for datasettet."""
     salg: list[Base] = [
         Salg(
             datasett_id=datasett_id,
@@ -127,7 +140,40 @@ def _barnerader(datasett_id: int, resultat: Kjoreresultat) -> list[Base]:
         for produkt_id, maaneder in resultat.prognoser.items()
         for m in maaneder
     ]
-    return salg + produkter + prognose
+    backtest_punkt: list[Base] = [
+        BacktestPunkt(
+            datasett_id=datasett_id,
+            produkt_id=produkt_id,
+            modell=modell,
+            maaned=b.maaned,
+            opprinnelse=b.opprinnelse,
+            faktisk=b.faktisk,
+            p10=b.p10,
+            p50=b.p50,
+            p90=b.p90,
+            avvik=b.avvik,
+            i_spenn=b.i_spenn,
+        )
+        for produkt_id, per_modell in resultat.backtest.items()
+        for modell, punkter in per_modell.items()
+        for b in punkter
+    ]
+    backtest_metrikk: list[Base] = [
+        BacktestMetrikk(
+            datasett_id=datasett_id,
+            produkt_id=produkt_id,
+            modell=modell,
+            antall_punkt=m.antall_punkt,
+            sum_faktisk=m.sum_faktisk,
+            sum_avvik=m.sum_avvik,
+            wape=m.wape,
+            antall_treff=m.antall_treff,
+            dekning=m.dekning,
+        )
+        for produkt_id, per_modell in resultat.metrikker.items()
+        for modell, m in per_modell.items()
+    ]
+    return salg + produkter + prognose + backtest_punkt + backtest_metrikk
 
 
 async def _skriv(motor: AsyncEngine, resultat: Kjoreresultat) -> int:

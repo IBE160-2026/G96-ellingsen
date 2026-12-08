@@ -1,4 +1,4 @@
-"""Story 3.6: de fire lese-endepunktene (AD-3, AD-9, FR-6).
+"""Story 3.6: de fire lese-endepunktene (AD-3, AD-9, FR-6). Story 5.4: ekte verdier.
 
 Meldingene står ordrett her og importeres aldri fra koden (tegnsettregelen).
 Databasen leses og endres med `sqlite3`, uavhengig av SQLAlchemy-modellene.
@@ -7,6 +7,7 @@ Databasen leses og endres med `sqlite3`, uavhengig av SQLAlchemy-modellene.
 import asyncio
 import csv
 import io
+import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -23,13 +24,6 @@ SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntet
 
 UKJENT_DATASETT = {"detail": "Fant ikke datasettet."}
 UKJENT_PRODUKT = {"detail": "Fant ikke produktet."}
-
-TOMT_SAMMENDRAG = {
-    "total_wape": {"sesongnaiv": None, "ets": None},
-    "total_dekning": {"sesongnaiv": None, "ets": None},
-    "n": 0,
-    "m": 0,
-}
 
 GODKJENT_RAPPORT = {
     "status": "godkjent",
@@ -150,16 +144,42 @@ async def test_datasett_gir_lagret_rapport_og_sammendrag(
 
     svar = await klient.get(f"/api/datasets/{datasett_id}")
     assert svar.status_code == 200
-    assert svar.json() == {
+    kropp = svar.json()
+    sammendrag = kropp.pop("sammendrag")
+    assert kropp == {
         "id": datasett_id,
         "filnavn": "syntetisk.csv",
         "opplastet": "2026-11-30T23:59:59.000001Z",
         "skilletegn": ",",
         "siste_maaned": "2026-10",
         "rapport": GODKJENT_RAPPORT,
-        "sammendrag": TOMT_SAMMENDRAG,
     }
     assert svar.json()["rapport"] == post.json()["rapport"]
+    # Story 5.4: sammendraget fra kjernen. P-101–P-120 har 36 måneder og salg.
+    assert sammendrag["m"] == 20
+    with closing(sqlite3.connect(db_sti)) as forbindelse:
+        [lagret] = forbindelse.execute(
+            "SELECT sammendrag FROM datasett WHERE id = ?", (datasett_id,)
+        ).fetchone()
+    assert sammendrag == json.loads(lagret)
+
+
+async def test_datasett_gir_sammendraget_som_er_lagret(
+    klient: httpx.AsyncClient, db_sti: Path
+) -> None:
+    datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+    endret = {
+        "total_wape": {"sesongnaiv": 0.5, "ets": 0.25},
+        "total_dekning": {"sesongnaiv": 0.125, "ets": 1.0},
+        "n": 3,
+        "m": 7,
+    }
+    with closing(sqlite3.connect(db_sti)) as forbindelse, forbindelse:
+        forbindelse.execute(
+            "UPDATE datasett SET sammendrag = ? WHERE id = ?", (json.dumps(endret), datasett_id)
+        )
+    svar = await klient.get(f"/api/datasets/{datasett_id}")
+    assert svar.json()["sammendrag"] == endret
 
 
 async def test_rapport_med_advarsler_er_lik_post_svaret(klient: httpx.AsyncClient) -> None:
@@ -175,45 +195,50 @@ async def test_rapport_med_advarsler_er_lik_post_svaret(klient: httpx.AsyncClien
 # --- GET /api/datasets/{id}/products ------------------------------------------------
 
 
-def _produktelement(
-    produkt_id: str, nivaa: str, backtest: str, kort: bool, rang: int
-) -> dict[str, object]:
-    return {
-        "produkt_id": produkt_id,
-        "historikknivaa": nivaa,
-        "backtest_nivaa": backtest,
-        "liste_wape": None,
-        "flagg_kort_historikk": kort,
-        "flagg_ets_taper": False,
-        "rang": rang,
-    }
-
-
 async def test_produktliste_sortert_paa_rang(klient: httpx.AsyncClient) -> None:
     datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
     svar = await klient.get(f"/api/datasets/{datasett_id}/products")
     assert svar.status_code == 200
-    # Samme rekkefølge som i `test_godkjent_salg_er_lik_fila` (test_opplasting.py).
-    assert svar.json() == [
-        _produktelement("P-121", "ingen", "ingen", True, 1),
-        _produktelement("P-122", "sesongnaiv", "ingen", True, 2),
-        _produktelement("P-123", "sesongnaiv", "sesongnaiv", True, 3),
-    ] + [
-        _produktelement(f"P-{101 + i}", "ets", "begge", False, 4 + i) for i in range(20)
-    ] + [
-        _produktelement("P-124", "ets", "sesongnaiv", False, 24),
-    ]
+    liste = svar.json()
+    assert [p["rang"] for p in liste] == list(range(1, 25))
+    assert sorted(p["produkt_id"] for p in liste) == [f"P-{n}" for n in range(101, 125)]
+    assert all(
+        list(p) == [
+            "produkt_id",
+            "historikknivaa",
+            "backtest_nivaa",
+            "liste_wape",
+            "flagg_kort_historikk",
+            "flagg_ets_taper",
+            "rang",
+        ]
+        for p in liste
+    )
+    nivaa = {
+        p["produkt_id"]: (p["historikknivaa"], p["backtest_nivaa"], p["flagg_kort_historikk"])
+        for p in liste
+    }
+    assert nivaa == {
+        "P-121": ("ingen", "ingen", True),
+        "P-122": ("sesongnaiv", "ingen", True),
+        "P-123": ("sesongnaiv", "sesongnaiv", True),
+        "P-124": ("ets", "sesongnaiv", False),
+    } | {f"P-{n}": ("ets", "begge", False) for n in range(101, 121)}
+    # WAPE finnes for alle med backtest, ikke for de to uten.
+    uten_wape = sorted(p["produkt_id"] for p in liste if p["liste_wape"] is None)
+    assert uten_wape == ["P-121", "P-122"]
 
 
 async def test_produktliste_foelger_lagret_rang(klient: httpx.AsyncClient, db_sti: Path) -> None:
     datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
+    sti = f"/api/datasets/{datasett_id}/products"
+    foer = [p["produkt_id"] for p in (await klient.get(sti)).json()]
     # Snu rangen i databasen: lista skal følge det som er lagret, ikke regne selv.
     with closing(sqlite3.connect(db_sti)) as forbindelse, forbindelse:
         forbindelse.execute("UPDATE produkt SET rang = 100 - rang")
     svar = await klient.get(f"/api/datasets/{datasett_id}/products")
     ider = [p["produkt_id"] for p in svar.json()]
-    assert ider[0] == "P-124"
-    assert ider[-1] == "P-121"
+    assert ider == list(reversed(foer))
     assert [p["rang"] for p in svar.json()] == list(range(76, 100))
 
 
@@ -269,17 +294,22 @@ async def test_produktdetalj_for_p101(klient: httpx.AsyncClient) -> None:
     ]
     assert all(0 <= m["p10"] <= m["p50"] <= m["p90"] for m in prognose)
     assert scenariototal == {p: sum(m[p] for m in prognose) for p in ("p10", "p50", "p90")}
+    # Story 5.4: backtesten og dommeren sjekkes i test_backtest_api.py.
+    backtest = kropp.pop("backtest")
+    assert list(backtest) == ["sesongnaiv", "ets"]
+    assert all(len(backtest[m]["punkter"]) == 6 for m in ("sesongnaiv", "ets"))
+    dommer = kropp.pop("dommer")
+    assert dommer in ("ets_slaar", "ets_taper", "lik")
+    flagg_ets_taper = kropp.pop("flagg_ets_taper")
+    assert flagg_ets_taper == (dommer == "ets_taper")
     assert kropp == {
         "produkt_id": "P-101",
         "historikklengde": 36,
         "historikknivaa": "ets",
         "prognosemodell": "ets",
         "backtest_nivaa": "begge",
-        "dommer": None,
         "flagg_kort_historikk": False,
-        "flagg_ets_taper": False,
         "historikk": [{"maaned": m, "antall": a, "utfylt": False} for m, a in fila],
-        "backtest": {"sesongnaiv": None, "ets": None},
     }
 
 
@@ -287,22 +317,26 @@ async def test_lagrede_dommer_flagg_og_wape_vises_uendret(
     klient: httpx.AsyncClient, db_sti: Path
 ) -> None:
     datasett_id = await _last_opp_id(klient, SYNTETISK.read_bytes(), "syntetisk.csv")
-    # Epic 5 regner ut disse. Her settes de rett i databasen for å vise at API-et leser dem.
+    liste_foer = (await klient.get(f"/api/datasets/{datasett_id}/products")).json()
+    [p105_foer] = [p for p in liste_foer if p["produkt_id"] == "P-105"]
+    # Verdier kjernen aldri ville gitt sammen: API-et skal vise dem uendret (Story 5.4,
+    # valg A: `dommer` og flagget gjennom detaljen, `liste_wape` gjennom lista).
+    assert p105_foer["liste_wape"] != 0.25
     with closing(sqlite3.connect(db_sti)) as forbindelse, forbindelse:
         forbindelse.execute(
-            "UPDATE produkt SET dommer = 'ets_taper', flagg_ets_taper = 1, liste_wape = 0.25"
+            "UPDATE produkt SET dommer = 'lik', flagg_ets_taper = 1, liste_wape = 0.25"
             " WHERE datasett_id = ? AND produkt_id = 'P-105'",
             (datasett_id,),
         )
 
     detalj = (await klient.get(f"/api/datasets/{datasett_id}/products/P-105")).json()
-    assert (detalj["dommer"], detalj["flagg_ets_taper"]) == ("ets_taper", True)
+    assert (detalj["dommer"], detalj["flagg_ets_taper"]) == ("lik", True)
 
     liste = (await klient.get(f"/api/datasets/{datasett_id}/products")).json()
     [p105] = [p for p in liste if p["produkt_id"] == "P-105"]
     assert (p105["liste_wape"], p105["flagg_ets_taper"]) == (0.25, True)
     andre = [p for p in liste if p["produkt_id"] != "P-105"]
-    assert all(p["liste_wape"] is None and p["flagg_ets_taper"] is False for p in andre)
+    assert andre == [p for p in liste_foer if p["produkt_id"] != "P-105"]
 
 
 async def test_historikk_stigende_med_utfylte_maaneder(klient: httpx.AsyncClient) -> None:

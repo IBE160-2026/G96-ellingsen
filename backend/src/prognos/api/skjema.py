@@ -86,11 +86,42 @@ class Scenariototal(BaseModel):
     p90: int
 
 
-class Backtest(BaseModel):
-    """Foreløpig alltid `null` for begge modellene. Epic 5 fyller dem."""
+class BacktestMetrikkSvar(BaseModel):
+    """De lagrede metrikkene for én modell. `wape` er `null` når `sum_faktisk` = 0."""
 
-    sesongnaiv: None = None
-    ets: None = None
+    antall_punkt: int
+    sum_faktisk: int
+    sum_avvik: int
+    wape: float | None
+    antall_treff: int
+    dekning: float
+
+
+class BacktestPunktSvar(BaseModel):
+    """Ett lagret backtest-punkt."""
+
+    maaned: str
+    opprinnelse: str
+    faktisk: int
+    p10: int
+    p50: int
+    p90: int
+    avvik: int
+    i_spenn: bool
+
+
+class ModellBacktest(BaseModel):
+    """Backtesten for én modell: metrikkene og punktene stigende på `maaned`."""
+
+    metrikk: BacktestMetrikkSvar
+    punkter: list[BacktestPunktSvar]
+
+
+class Backtest(BaseModel):
+    """`null` for en modell som ikke er backtestet (AD-9)."""
+
+    sesongnaiv: ModellBacktest | None
+    ets: ModellBacktest | None
 
 
 class ProduktDetaljSvar(BaseModel):

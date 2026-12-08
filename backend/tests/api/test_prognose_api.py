@@ -26,8 +26,8 @@ from prognos.domene.typer import Kjoreresultat
 from prognos.main import lag_app
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
-TABELLER = ("datasett", "salg", "produkt", "prognose")
-INGEN_RADER = {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
+TABELLER = ("datasett", "salg", "produkt", "prognose", "backtest_punkt", "backtest_metrikk")
+INGEN_RADER = {t: 0 for t in TABELLER}
 HORISONT = ["2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04"]
 ALLE_SYNTETISKE = [f"P-{n}" for n in range(101, 125)]
 

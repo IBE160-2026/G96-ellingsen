@@ -1,6 +1,7 @@
 """SQLAlchemy-modeller (AD-3, AD-13).
 
-Bare `db/innlasting.py` lager objekter av `Datasett`, `Salg`, `Produkt` og `Prognose` (AD-2).
+Bare `db/innlasting.py` lager objekter av `Datasett`, `Salg`, `Produkt`, `Prognose`,
+`BacktestPunkt` og `BacktestMetrikk` (AD-2).
 """
 
 from datetime import datetime
@@ -81,3 +82,38 @@ class Prognose(Base):
     p10: Mapped[int]
     p50: Mapped[int]
     p90: Mapped[int]
+
+
+class BacktestPunkt(Base):
+    """Ett backtest-punkt for ett produkt og én modell (AD-3, AD-6). Story 5.4."""
+
+    __tablename__ = "backtest_punkt"
+
+    datasett_id: Mapped[int] = mapped_column(ForeignKey("datasett.id"), primary_key=True)
+    produkt_id: Mapped[str] = mapped_column(primary_key=True)
+    modell: Mapped[str] = mapped_column(primary_key=True)
+    maaned: Mapped[str] = mapped_column(primary_key=True)
+    opprinnelse: Mapped[str]
+    faktisk: Mapped[int]
+    p10: Mapped[int]
+    p50: Mapped[int]
+    p90: Mapped[int]
+    avvik: Mapped[int]
+    i_spenn: Mapped[bool]
+
+
+class BacktestMetrikk(Base):
+    """Metrikkene for ett produkt og én modell (AD-3, AD-4). `wape` er `NULL` når
+    `sum_faktisk` = 0. Story 5.4."""
+
+    __tablename__ = "backtest_metrikk"
+
+    datasett_id: Mapped[int] = mapped_column(ForeignKey("datasett.id"), primary_key=True)
+    produkt_id: Mapped[str] = mapped_column(primary_key=True)
+    modell: Mapped[str] = mapped_column(primary_key=True)
+    antall_punkt: Mapped[int]
+    sum_faktisk: Mapped[int]
+    sum_avvik: Mapped[int]
+    wape: Mapped[float | None]
+    antall_treff: Mapped[int]
+    dekning: Mapped[float]

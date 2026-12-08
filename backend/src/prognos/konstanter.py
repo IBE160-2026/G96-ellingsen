@@ -14,7 +14,7 @@ STANDARD_VERT: str = "127.0.0.1"
 STANDARD_PORT: int = 8000
 
 # Økes ved hver endring av databaseskjemaet (AD-13).
-SKJEMAVERSJON: int = 3
+SKJEMAVERSJON: int = 4
 
 GAMMELT_SKJEMA_MELDING: str = (
     "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."

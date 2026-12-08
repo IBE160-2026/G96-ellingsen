@@ -10,7 +10,7 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from prognos.db.modeller import Datasett, Produkt, Prognose, Salg
+from prognos.db.modeller import BacktestMetrikk, BacktestPunkt, Datasett, Produkt, Prognose, Salg
 
 
 # SQLite INTEGER er 64-bit med fortegn, og `id` starter på 1. En id utenfor kan ikke
@@ -26,6 +26,9 @@ class ProduktMedHistorikk(NamedTuple):
     produkt: Produkt
     historikk: Sequence[Salg]
     prognose: Sequence[Prognose]
+    # Sortert på `modell` og `maaned` (Story 5.4).
+    backtest_punkter: Sequence[BacktestPunkt]
+    backtest_metrikker: Sequence[BacktestMetrikk]
 
 
 async def hent_datasettliste(motor: AsyncEngine) -> Sequence[Datasett]:
@@ -64,7 +67,8 @@ async def hent_produktliste(motor: AsyncEngine, datasett_id: int) -> Sequence[Pr
 async def hent_produkt(
     motor: AsyncEngine, datasett_id: int, produkt_id: str
 ) -> ProduktMedHistorikk | None:
-    """Produktet, salget og prognosen stigende på `maaned`, lest i samme økt.
+    """Produktet, salget og prognosen stigende på `maaned`, og backtest-punktene og
+    metrikkene sortert på `modell` og `maaned`, lest i samme økt.
 
     `None` når produktet ikke finnes i datasettet. Ruten sjekker datasettet først.
     """
@@ -88,4 +92,22 @@ async def hent_produkt(
             .where(Prognose.datasett_id == datasett_id, Prognose.produkt_id == produkt_id)
             .order_by(Prognose.maaned)
         )
-        return ProduktMedHistorikk(produkt, historikk.all(), prognose.all())
+        punkter = await okt.scalars(
+            select(BacktestPunkt)
+            .where(
+                BacktestPunkt.datasett_id == datasett_id,
+                BacktestPunkt.produkt_id == produkt_id,
+            )
+            .order_by(BacktestPunkt.modell, BacktestPunkt.maaned)
+        )
+        metrikker = await okt.scalars(
+            select(BacktestMetrikk)
+            .where(
+                BacktestMetrikk.datasett_id == datasett_id,
+                BacktestMetrikk.produkt_id == produkt_id,
+            )
+            .order_by(BacktestMetrikk.modell)
+        )
+        return ProduktMedHistorikk(
+            produkt, historikk.all(), prognose.all(), punkter.all(), metrikker.all()
+        )

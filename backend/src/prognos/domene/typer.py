@@ -206,6 +206,10 @@ class Kjoreresultat:
 
     `prognoser` og `scenarioer` har én nøkkel per `produkt_id`. Produkter uten
     prognose (nivå `ingen`) har `()` og scenarioer med `None` i totalene.
+
+    `backtest` og `metrikker` har også én nøkkel per `produkt_id`. Det indre
+    oppslaget har bare modellene som er backtestet etter `backtest_nivaa`
+    (`{}` for `ingen`). Story 5.4.
     """
 
     filnavn: str
@@ -217,3 +221,5 @@ class Kjoreresultat:
     sammendrag: Sammendrag
     prognoser: Mapping[str, tuple[Prognosemaaned, ...]]
     scenarioer: Mapping[str, Scenarioer]
+    backtest: Mapping[str, Mapping[Prognosemodell, tuple[BacktestPunkt, ...]]]
+    metrikker: Mapping[str, Mapping[Prognosemodell, BacktestMetrikk]]

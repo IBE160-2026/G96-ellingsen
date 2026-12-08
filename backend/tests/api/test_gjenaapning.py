@@ -1,7 +1,8 @@
 """Story 3.6: gjenåpning etter omstart (F11, F13, FR-6, NFR-3).
 
 Appen lages på nytt med `lag_app` mot samme databasefil. En spion i stedet for
-`pipeline.kjoer` viser at lesingen aldri kjører pipelinen.
+`pipeline.kjoer` viser at lesingen aldri kjører pipelinen. Story 5.4: svarene
+omfatter backtesten, dommeren, `liste_wape`, rangen og sammendraget.
 """
 
 from collections.abc import AsyncIterator
@@ -59,6 +60,26 @@ async def _alle_svar(klient: httpx.AsyncClient, ider: list[int]) -> dict[str, ob
     return svar
 
 
+def _sjekk_ikke_tomt(svar: dict[str, object], datasett_id: int) -> None:
+    datasett = svar[f"/api/datasets/{datasett_id}"]
+    assert isinstance(datasett, dict)
+    assert datasett["sammendrag"]["m"] > 0
+    detaljer = [v for k, v in svar.items() if f"/{datasett_id}/products/" in k]
+    begge = [
+        d
+        for d in detaljer
+        if isinstance(d, dict)
+        and d["backtest"]["sesongnaiv"] is not None
+        and d["backtest"]["ets"] is not None
+        and len(d["backtest"]["ets"]["punkter"]) == 6
+        and d["dommer"] is not None
+    ]
+    assert begge
+    produkter = svar[f"/api/datasets/{datasett_id}/products"]
+    assert isinstance(produkter, list)
+    assert any(p["liste_wape"] is not None for p in produkter)
+
+
 class Teller:
     def __init__(self) -> None:
         self.kall = 0
@@ -79,6 +100,9 @@ async def test_ac_svarene_er_like_etter_omstart(db_sti: Path) -> None:
     # 1 liste + 2 datasett + 2 produktlister + 24 + 2 detaljer.
     assert len(foer) == 1 + 2 + 2 + 24 + 2
     assert foer[f"/api/datasets/{ider[1]}/products/P%2F1"] is not None
+    # Story 5.4: testen skal ikke kunne bestå på tomme verdier. Minst ett produkt har
+    # begge modellene backtestet, og sammendraget har m > 0.
+    _sjekk_ikke_tomt(foer, ider[0])
 
     async with _klient(db_sti) as klient:
         etter = await _alle_svar(klient, ider)
@@ -125,3 +149,4 @@ async def test_ac_komma_og_semikolon_gir_samme_svar(db_sti: Path) -> None:
     detaljer_b = {k.split("/")[-1]: v for k, v in svar.items() if f"/{b}/products/" in k}
     assert len(detaljer_a) == 24
     assert detaljer_a == detaljer_b
+    _sjekk_ikke_tomt(svar, a)

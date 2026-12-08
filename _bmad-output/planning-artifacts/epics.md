@@ -1125,9 +1125,16 @@ slik at jeg kan laste opp månedens tall og fortsette arbeidet med en gang.
 **When** det skjer
 **Then** føres det som et funn i `issues.md`, i tråd med *Deferred* i arkitekturen (oppvarming ved oppstart)
 
+**Given** at Story 5.4 økte tiden for hele testpakken fra 68 s til 330 s, fordi hver opplasting av `syntetisk.csv` nå også kjører backtesten
+**When** testene som bare leser det syntetiske datasettet etter opplasting, kjøres
+**Then** deler de én opplasting gjennom en felles fikstur i stedet for å laste opp hver for seg
+**And** `uv run pytest` fra `backend/`, uten de trege testene, tar under 2 ganger tiden før Story 5.4 (under 136 s på samme maskin)
+**And** det kommer ingen nye pakker eller ny konfig (R1). Tester som endrer databasen eller trenger en tom database, beholder sin egen opplasting (krav fra Mathias 2026-12-08)
+
 **Tester i storyen:**
 - pytest (merket treg): oppvarming og deretter tidtaking under 60 s for 200 × 36 gjennom API-et.
 - pytest: README inneholder kommandoen for de trege testene og en linje om maskinen.
+- Tidtaking av hele testpakken i PowerShell før og etter den felles fikstur. Begge tidene føres i sesjonsloggen.
 
 ## Epic 6: Dashbord på én side
 

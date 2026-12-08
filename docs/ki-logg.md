@@ -906,3 +906,32 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-3-dommer-flagget-ets-taper-og-rangering-med-wape.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md](../.logs/mathias-ellingsen/962-2026-12-08-00-29-38-story-5-3-dommer-og-rangering.md)
+
+## 2026-12-08 — Story 5.4: Backtest i opplastingen og i API-et
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 5.4 fra en spec jeg hadde godkjent tidligere samme dag. Jeg hadde lagt inn fire krav i den låste delen:
+1. F7 og F8 testes på `syntetisk.csv` med seed 42 gjennom `sammendrag`. Feiler en av dem, merkes testen `xfail(strict=True)` med et funn i `issues.md`.
+2. `SKJEMAVERSJON` går fra 3 til 4, og en fil med versjon 3 stopper backend.
+3. F11 gjelder også backtesten, og testen skal ikke kunne bestå på tomme verdier.
+4. `liste_wape` holdes utenfor produktdetaljen (valg A, AD-9).
+
+**Hva KI-en gjorde:**
+- **Pipeline:** kjører hele løpet i AD-2-rekkefølgen, fra validering til sammendrag. Kjøretiden for hvert steg logges, og en test leser rekkefølgen fra loggen. De midlertidige tomme metrikkene og det tomme sammendraget er fjernet.
+- **Samsvar i rangen:** dette er det utsatte punktet fra 5.3. `sett_rang` krever nå at dommer, flagg og `liste_wape` stemmer med metrikkene, gjennom den nye `sjekk_dommer_satt`. Ellers gir den `KjoringFeil`. Hver avvikstest er sett rød.
+- **Database:** to nye tabeller, `backtest_punkt` og `backtest_metrikk`. Alle seks tabellene skrives i én transaksjon. Et unntak fra `cross_validation` gir `500 kjoring` og null rader.
+- **API:** produktdetaljen gir punktene og metrikkene per modell uendret fra databasen. En test endrer radene med `sqlite3` og viser at API-et ikke regner dem om.
+- **F7 og F8:** begge holder uten xfail. Total WAPE er 0,106 for ETS mot 0,140 for sesongnaiv, og ETS-dekningen er 0,808, innenfor 0,65–0,95.
+
+**Gjennomgang:** Tre uavhengige reviewere ga 18 funn:
+- **Rettet:** 3. Den viktigste var en test som følger et produkt uten salg i backtest-vinduet gjennom opplasting, database og API. Ingen test viste før at `wape = null` overlever hele veien.
+- **Avvist:** 15, med begrunnelse i speccen. Ingenting ble utsatt.
+
+**Testtid:** Pakken gikk fra 68 s til 330 s, nesten 5 ganger lengre. Speccen satte grensen ved 2 ganger. Grunnen er at hver opplasting av `syntetisk.csv` nå også kjører backtesten, omtrent 2,7 s hver gang. Jeg har lagt inn i Story 5.5 at testene som bare leser det syntetiske datasettet, skal dele én opplasting gjennom en felles fikstur, uten nye pakker (R1).
+
+**Resultat:** KI-en kjørte 472 tester grønt i PowerShell uten `PYTHONIOENCODING`. Jeg kjørte testene selv med 472 bestått og så sammendraget i API-et. Story 5.4 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Testtiden tas i Story 5.5. En lokal `backend/data/prognos.db` med skjemaversjon 3 må slettes før neste start (AD-13).
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-5-4-backtest-i-opplastingen-og-i-api-et.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md](../.logs/mathias-ellingsen/961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md)

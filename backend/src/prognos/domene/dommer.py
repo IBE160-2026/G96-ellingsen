@@ -87,6 +87,41 @@ def regn_dommer(
     return "lik"
 
 
+def sjekk_dommer_satt(
+    produkter: Iterable[Produkt],
+    metrikker: Mapping[str, Mapping[Prognosemodell, BacktestMetrikk]],
+) -> tuple[Produkt, ...]:
+    """Sjekk at produktene har vært gjennom `sett_dommer` med disse metrikkene.
+    Returnerer produktene sortert på `produkt_id`.
+
+    Krever `sjekk_samsvar`, og for hvert produkt at `dommer` er lik
+    `regn_dommer`, `flagg_ets_taper` er lik (`dommer == "ets_taper"`) og
+    `liste_wape` er lik `wape` for `LISTE_MODELL[backtest_nivaa]` (eller
+    `None`). Ellers `KjoringFeil`.
+    """
+    sortert = sjekk_samsvar(produkter, metrikker)
+    for p in sortert:
+        per_modell = metrikker[p.produkt_id]
+        dommer = regn_dommer(p.backtest_nivaa, per_modell)
+        if p.dommer != dommer:
+            raise KjoringFeil(
+                f"{p.produkt_id}: dommer {p.dommer!r} stemmer ikke med metrikkene ({dommer!r})"
+            )
+        if p.flagg_ets_taper != (p.dommer == "ets_taper"):
+            raise KjoringFeil(
+                f"{p.produkt_id}: flagg_ets_taper {p.flagg_ets_taper!r} stemmer ikke med "
+                f"dommer {p.dommer!r}"
+            )
+        modell = LISTE_MODELL[p.backtest_nivaa]
+        forventet_wape = None if modell is None else per_modell[modell].wape
+        if p.liste_wape != forventet_wape:
+            raise KjoringFeil(
+                f"{p.produkt_id}: liste_wape {p.liste_wape!r} stemmer ikke med metrikken "
+                f"({forventet_wape!r})"
+            )
+    return sortert
+
+
 def sett_dommer(
     produkter: Iterable[Produkt],
     metrikker: Mapping[str, Mapping[Prognosemodell, BacktestMetrikk]],

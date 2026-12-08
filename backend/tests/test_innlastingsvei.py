@@ -1,4 +1,5 @@
-"""AD-2: bare `db/innlasting.py` lager objekter av `Datasett`, `Salg`, `Produkt` og `Prognose`.
+"""AD-2: bare `db/innlasting.py` lager objekter av DB-modellene (`Datasett`, `Salg`,
+`Produkt`, `Prognose`, og fra Story 5.4 `BacktestPunkt` og `BacktestMetrikk`).
 
 Domenet har egne klasser med navnene `Salg` og `Produkt`, så sjekken ser bare på
 navn som er importert fra `prognos.db`.
@@ -11,7 +12,7 @@ import prognos
 
 SRC_MAPPE = Path(prognos.__file__).parent
 TILLATT = {Path("db") / "innlasting.py"}
-MODELLER = {"Datasett", "Salg", "Produkt", "Prognose"}
+MODELLER = {"Datasett", "Salg", "Produkt", "Prognose", "BacktestPunkt", "BacktestMetrikk"}
 DB_MODULER = {"prognos.db", "prognos.db.modeller"}
 
 
@@ -72,9 +73,11 @@ def test_bare_innlasting_lager_modellobjekter() -> None:
     assert brudd == {}
 
 
-def test_innlasting_lager_alle_fire() -> None:
+def test_innlasting_lager_alle_seks() -> None:
     kilde = (SRC_MAPPE / "db" / "innlasting.py").read_text(encoding="utf-8")
     assert sorted(set(modellkall(kilde, "prognos.db"))) == [
+        "BacktestMetrikk",
+        "BacktestPunkt",
         "Datasett",
         "Produkt",
         "Prognose",

@@ -40,8 +40,15 @@ def _rekkefoelge(produkter: tuple[Produkt, ...]) -> list[str]:
 
 
 def test_uten_wape_flaggede_foerst_og_saa_produkt_id_som_str() -> None:
+    # Begge uten salg gir `liste_wape` = None, og nivå `ingen` har ingen backtest.
     produkter = [_produkt("P-9", 36), _produkt("P-10", 36), _produkt("P-2", 12), _produkt("P-11", 12)]
-    rangert = sett_rang(produkter, {})
+    metrikker = {
+        "P-9": {"ets": _m(0, 1), "sesongnaiv": _m(0, 2)},
+        "P-10": {"ets": _m(0, 1), "sesongnaiv": _m(0, 2)},
+        "P-2": {},
+        "P-11": {},
+    }
+    rangert = sett_rang(sett_dommer(produkter, metrikker), metrikker)
     assert _rekkefoelge(rangert) == ["P-11", "P-2", "P-10", "P-9"]
     # Produktene selv returneres sortert på `produkt_id`.
     assert [(p.produkt_id, p.rang) for p in rangert] == [
@@ -53,8 +60,14 @@ def test_uten_wape_flaggede_foerst_og_saa_produkt_id_som_str() -> None:
 
 
 def test_ets_taper_alene_gir_flagget() -> None:
-    ets_taper = replace(_produkt("P-9", 36), flagg_ets_taper=True)
-    rangert = sett_rang([_produkt("P-1", 36), ets_taper], {})
+    # Uten flagget ville P-1 (ETS 5/10) kommet før P-9 (ETS 2/10).
+    metrikker = {
+        "P-1": {"ets": _m(10, 5), "sesongnaiv": _m(10, 6)},
+        "P-9": {"ets": _m(10, 2), "sesongnaiv": _m(10, 1)},
+    }
+    med_dommer = sett_dommer([_produkt("P-1", 36), _produkt("P-9", 36)], metrikker)
+    assert [p.flagg_ets_taper for p in med_dommer] == [False, True]
+    rangert = sett_rang(med_dommer, metrikker)
     assert [(p.produkt_id, p.rang) for p in rangert] == [("P-1", 2), ("P-9", 1)]
 
 
@@ -148,3 +161,87 @@ def test_liste_wape_uten_tilsvarende_metrikk(
 ) -> None:
     with pytest.raises(KjoringFeil):
         sett_rang([produkt], metrikker)
+
+
+# --- Story 5.4: `sett_rang` krever fullt samsvar med metrikkene ----------------------
+
+_BEGGE = {"a": {"ets": _m(10, 2), "sesongnaiv": _m(10, 3)}}
+
+
+def _satt() -> Produkt:
+    [p] = sett_dommer([_produkt("a", 36)], _BEGGE)
+    assert (p.dommer, p.flagg_ets_taper, p.liste_wape) == ("ets_slaar", False, 0.2)
+    return p
+
+
+def test_sett_rang_godtar_produkter_fra_sett_dommer() -> None:
+    [p] = sett_rang([_satt()], _BEGGE)
+    assert p.rang == 1
+
+
+@pytest.mark.parametrize(
+    ("endring", "metrikker"),
+    [
+        # manglende metrikk for produktet
+        ({}, {}),
+        # manglende metrikk for en modell
+        ({}, {"a": {"ets": _m(10, 2)}}),
+        # feil dommer
+        ({"dommer": "lik"}, _BEGGE),
+        ({"dommer": None}, _BEGGE),
+        # feil flagg
+        ({"flagg_ets_taper": True}, _BEGGE),
+        # feil liste_wape: baseline-WAPE i stedet for ETS-WAPE, og None
+        ({"liste_wape": 0.3}, _BEGGE),
+        ({"liste_wape": None}, _BEGGE),
+    ],
+    ids=[
+        "mangler_produkt",
+        "mangler_modell",
+        "dommer_lik",
+        "dommer_none",
+        "flagg",
+        "liste_wape_baseline",
+        "liste_wape_none",
+    ],
+)
+def test_sett_rang_avviser_avvik_fra_metrikkene(
+    endring: dict, metrikker: dict  # type: ignore[type-arg]
+) -> None:
+    with pytest.raises(KjoringFeil):
+        sett_rang([replace(_satt(), **endring)], metrikker)
+
+
+@pytest.mark.parametrize(
+    ("lengde", "metrikker"),
+    [
+        # Ingen nøkkel for produktet, selv om nivå `ingen` har tomt oppslag.
+        (12, {}),
+        # Metrikkene for et annet produkt.
+        (12, {"b": {}}),
+        # Bare baseline uten metrikk. `liste_wape` er None, så bare samsvaret fanger det.
+        (24, {"a": {}}),
+    ],
+    ids=["ingen_uten_noekkel", "annet_produkt", "baseline_uten_metrikk"],
+)
+def test_sett_rang_avviser_manglende_metrikk_uten_liste_wape(
+    lengde: int, metrikker: dict  # type: ignore[type-arg]
+) -> None:
+    produkt = _produkt("a", lengde)
+    assert (produkt.dommer, produkt.liste_wape) == (None, None)
+    with pytest.raises(KjoringFeil):
+        sett_rang([produkt], metrikker)
+
+
+def test_sett_rang_avviser_produkt_som_ikke_har_vaert_gjennom_sett_dommer() -> None:
+    # Rett fra klassifiseringen: dommer None ved `begge`.
+    with pytest.raises(KjoringFeil):
+        sett_rang([_produkt("a", 36)], _BEGGE)
+
+
+def test_sett_rang_avviser_feil_liste_wape_ved_bare_baseline() -> None:
+    metrikker = {"a": {"sesongnaiv": _m(10, 3)}}
+    [p] = sett_dommer([_produkt("a", 24)], metrikker)
+    assert p.liste_wape == 0.3
+    with pytest.raises(KjoringFeil):
+        sett_rang([replace(p, liste_wape=None)], metrikker)

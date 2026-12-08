@@ -6,13 +6,16 @@ resten etter `liste_wape` synkende. Like verdier sorteres på `produkt_id` med
 Pythons `str`-sammenligning. WAPE sammenlignes som brøken
 `Fraction(sum_avvik, sum_faktisk)` fra metrikkene, ikke som flyttall, slik at
 rekkefølgen er eksakt.
+
+`sett_rang` krever at produktene har vært gjennom `sett_dommer` med de samme
+metrikkene (`sjekk_dommer_satt`), ellers `KjoringFeil`.
 """
 
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from fractions import Fraction
 
-from prognos.domene.dommer import LISTE_MODELL
+from prognos.domene.dommer import LISTE_MODELL, sjekk_dommer_satt
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.typer import BacktestMetrikk, Produkt, Prognosemodell
 
@@ -42,8 +45,11 @@ def sett_rang(
     produkter: Iterable[Produkt],
     metrikker: Mapping[str, Mapping[Prognosemodell, BacktestMetrikk]],
 ) -> tuple[Produkt, ...]:
-    """Sett `rang` = 1…N etter FR-19. Returnerer produktene sortert på `produkt_id`."""
-    produkter = tuple(produkter)
+    """Sett `rang` = 1…N etter FR-19. Returnerer produktene sortert på `produkt_id`.
+
+    `KjoringFeil` når produktene ikke stemmer med metrikkene (`sjekk_dommer_satt`).
+    """
+    produkter = sjekk_dommer_satt(produkter, metrikker)
 
     def noekkel(p: Produkt) -> tuple[int, int, Fraction, str]:
         broek = _broek(p, metrikker)
@@ -57,6 +63,5 @@ def sett_rang(
 
     rekkefoelge = sorted(produkter, key=noekkel)
     rang = {p.produkt_id: nr for nr, p in enumerate(rekkefoelge, start=1)}
-    return tuple(
-        replace(p, rang=rang[p.produkt_id]) for p in sorted(produkter, key=lambda p: p.produkt_id)
-    )
+    # `sjekk_dommer_satt` gir produktene sortert på `produkt_id`.
+    return tuple(replace(p, rang=rang[p.produkt_id]) for p in produkter)

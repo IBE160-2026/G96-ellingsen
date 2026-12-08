@@ -1,9 +1,14 @@
 """Story 3.3: pipelinen fra bytes til `Kjoreresultat` eller `avvist`-rapport (AD-1, AD-8).
+Story 5.4: hele løpet med backtest, metrikker, dommer, rang og sammendrag (AD-2).
 
 Fasiten står som literaler her. Testdata leses som bytes.
 """
 
+import logging
+import re
 from pathlib import Path
+
+import pytest
 
 import prognos.konstanter
 from prognos.domene.pipeline import kjoer
@@ -106,21 +111,83 @@ def test_syntetisk_gir_godkjent_rapport() -> None:
 
 
 def test_syntetisk_rang_wape_og_sammendrag() -> None:
+    """Story 5.4: ekte rang, dommer og sammendrag på det syntetiske datasettet.
+
+    Fasiten er egenskaper og tall fra fila (20 produkter med 36 måneder), ikke
+    kodens egen output. Totalene regnes på nytt her fra backtest-punktene.
+    """
     resultat = _godkjent(SYNTETISK.read_bytes())
     ider = [p.produkt_id for p in resultat.produkter]
     assert ider == sorted(ider)
     assert sorted(p.rang for p in resultat.produkter) == list(range(1, 25))
-    assert sorted(p.rang for p in resultat.produkter if p.flagg_kort_historikk) == [1, 2, 3]
-    assert all(
-        p.liste_wape is None and p.dommer is None and p.flagg_ets_taper is False
-        for p in resultat.produkter
-    )
-    assert resultat.sammendrag.model_dump() == {
-        "total_wape": {"sesongnaiv": None, "ets": None},
-        "total_dekning": {"sesongnaiv": None, "ets": None},
-        "n": 0,
-        "m": 0,
-    }
+
+    begge = [p.produkt_id for p in resultat.produkter if p.backtest_nivaa == "begge"]
+    assert begge == [f"P-{n}" for n in range(101, 121)]
+    for p in resultat.produkter:
+        assert set(resultat.backtest[p.produkt_id]) == set(resultat.metrikker[p.produkt_id])
+        if p.backtest_nivaa == "begge":
+            assert p.dommer in ("ets_slaar", "ets_taper", "lik")
+            assert p.flagg_ets_taper == (p.dommer == "ets_taper")
+            assert p.liste_wape is not None
+        else:
+            assert (p.dommer, p.flagg_ets_taper) == (None, False)
+    # P-123 og P-124 har bare baseline-backtest, P-121 og P-122 ingen.
+    wape = {p.produkt_id: p.liste_wape for p in resultat.produkter}
+    assert wape["P-121"] is None and wape["P-122"] is None
+    assert wape["P-123"] is not None and wape["P-124"] is not None
+
+    # FR-19: flaggede først etter WAPE synkende med None sist, så uflaggede uten WAPE,
+    # så resten etter WAPE synkende.
+    rangert = sorted(resultat.produkter, key=lambda p: p.rang)
+    flaggede = [p for p in rangert if p.flagg_kort_historikk or p.flagg_ets_taper]
+    assert rangert[: len(flaggede)] == flaggede
+    med_wape = [p.liste_wape for p in flaggede if p.liste_wape is not None]
+    assert [p.liste_wape for p in flaggede] == med_wape + [None] * (len(flaggede) - len(med_wape))
+    assert med_wape == sorted(med_wape, reverse=True)
+    resten = [p.liste_wape for p in rangert[len(flaggede) :]]
+    assert all(w is not None for w in resten)
+    assert resten == sorted(resten, reverse=True)  # type: ignore[type-var]
+
+    # Totalene regnet fra punktene over S (alle 20 har salg i de 6 månedene).
+    def total(modell: str) -> tuple[float, float]:
+        punkter = [b for i in begge for b in resultat.backtest[i][modell]]  # type: ignore[index]
+        assert len(punkter) == 20 * 6
+        return (
+            sum(b.avvik for b in punkter) / sum(b.faktisk for b in punkter),
+            sum(b.i_spenn for b in punkter) / len(punkter),
+        )
+
+    s = resultat.sammendrag
+    assert s.m == 20
+    assert s.n == sum(p.dommer == "ets_slaar" for p in resultat.produkter)
+    assert (s.total_wape.ets, s.total_dekning.ets) == total("ets")
+    assert (s.total_wape.sesongnaiv, s.total_dekning.sesongnaiv) == total("sesongnaiv")
+
+
+def test_pipelinen_logger_stegene_i_rekkefoelge_med_tid(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="prognos.domene.pipeline")
+    _godkjent(SYNTETISK.read_bytes())
+    steg = []
+    for r in caplog.records:
+        if r.name != "prognos.domene.pipeline":
+            continue
+        assert r.levelno == logging.INFO
+        treff = re.fullmatch(r"Pipelinesteg (\w+): (\d+\.\d{3}) s", r.getMessage())
+        assert treff is not None, r.getMessage()
+        assert float(treff.group(2)) >= 0
+        steg.append(treff.group(1))
+    assert steg == [
+        "validering",
+        "utfylling",
+        "klassifisering",
+        "prognose",
+        "scenarioer",
+        "backtest",
+        "metrikker",
+        "dommer",
+        "rang",
+        "sammendrag",
+    ]
 
 
 def test_salg_er_sortert_og_utfylt() -> None:

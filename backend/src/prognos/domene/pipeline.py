@@ -1,53 +1,48 @@
-"""Pipelinen (AD-1, AD-8): valider → utfylling → nivå → rang → prognose → scenarioer.
+"""Pipelinen (AD-1, AD-2, AD-8): validering, utfylling, klassifisering, prognose,
+scenarioer, backtest, metrikker, dommer, rang og sammendrag.
 
 Returnerer en `avvist`-rapport eller et `Kjoreresultat` med status `godkjent`.
-Backtest, metrikker og dommer kobles inn i Story 5.4. Til da rangeres
-produktene uten metrikker.
+Kjøretiden for hvert steg logges på INFO fra loggeren `prognos.domene.pipeline`.
 """
 
+import logging
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from itertools import groupby
 
+from prognos.domene.backtest import lag_backtest
+from prognos.domene.dommer import sett_dommer
 from prognos.domene.feil import FilAvvist
+from prognos.domene.metrikker import lag_metrikker, lag_sammendrag
 from prognos.domene.modeller import lag_prognose
 from prognos.domene.nivaa import historikklengde, klassifiser, kort_historikk
 from prognos.domene.rangering import sett_rang
 from prognos.domene.scenario import lag_alle_scenarioer
 from prognos.domene.typer import (
     Kjoreresultat,
-    ModellVerdier,
     PerNivaa,
     Produkt,
-    Sammendrag,
+    Salg,
     Valideringsrapport,
 )
 from prognos.domene.utfylling import fyll_ut
 from prognos.domene.validering import avvist_rapport, valider
 
-
-def _tomt_sammendrag() -> Sammendrag:
-    """AD-4 når mengden S er tom: `m = n = 0` og alle `total_*` er `null`."""
-    return Sammendrag(
-        total_wape=ModellVerdier(sesongnaiv=None, ets=None),
-        total_dekning=ModellVerdier(sesongnaiv=None, ets=None),
-        n=0,
-        m=0,
-    )
+logger = logging.getLogger(__name__)
 
 
-def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
-    """Kjør pipelinen på CSV-innholdet (bytes) med filnavnet.
+@contextmanager
+def _steg(navn: str) -> Iterator[None]:
+    """Logg kjøretiden for steget på INFO når det er ferdig uten unntak."""
+    start = time.perf_counter()
+    yield
+    logger.info("Pipelinesteg %s: %.3f s", navn, time.perf_counter() - start)
 
-    Returnerer en `avvist`-rapport hvis fila har feil, ellers et `Kjoreresultat`
-    med rapportstatus `godkjent`.
-    """
-    try:
-        lest = valider(innhold)
-    except FilAvvist as e:
-        return avvist_rapport(e.feil)
 
-    siste_maaned = max(rad.maaned for rad in lest.rader if rad.maaned)
-    salg, advarsler = fyll_ut(lest.rader, siste_maaned)
-
+def _klassifiser(salg: tuple[Salg, ...], siste_maaned: str) -> list[Produkt]:
+    """Lag produktene fra `salg` (sortert på `produkt_id` og `maaned`) med nivå og flagg,
+    `rang=0`."""
     produkter: list[Produkt] = []
     # `salg` er sortert på `produkt_id` og `maaned`, så første rad er første måned.
     for produkt_id, rader in groupby(salg, key=lambda s: s.produkt_id):
@@ -67,11 +62,40 @@ def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
                 rang=0,
             )
         )
-    # Midlertidig: tomme metrikker til Story 5.4 kobler inn backtesten, så alle
-    # `liste_wape` er `None`.
-    rangert = sett_rang(produkter, {})
-    prognoser = lag_prognose(salg, rangert, siste_maaned)
-    scenarioer = lag_alle_scenarioer(prognoser)
+    return produkter
+
+
+def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
+    """Kjør pipelinen på CSV-innholdet (bytes) med filnavnet.
+
+    Returnerer en `avvist`-rapport hvis fila har feil, ellers et `Kjoreresultat`
+    med rapportstatus `godkjent`.
+    """
+    try:
+        with _steg("validering"):
+            lest = valider(innhold)
+    except FilAvvist as e:
+        return avvist_rapport(e.feil)
+
+    siste_maaned = max(rad.maaned for rad in lest.rader if rad.maaned)
+    with _steg("utfylling"):
+        salg, advarsler = fyll_ut(lest.rader, siste_maaned)
+    with _steg("klassifisering"):
+        produkter = _klassifiser(salg, siste_maaned)
+    with _steg("prognose"):
+        prognoser = lag_prognose(salg, produkter, siste_maaned)
+    with _steg("scenarioer"):
+        scenarioer = lag_alle_scenarioer(prognoser)
+    with _steg("backtest"):
+        backtest = lag_backtest(salg, produkter, siste_maaned)
+    with _steg("metrikker"):
+        metrikker = lag_metrikker(backtest)
+    with _steg("dommer"):
+        med_dommer = sett_dommer(produkter, metrikker)
+    with _steg("rang"):
+        rangert = sett_rang(med_dommer, metrikker)
+    with _steg("sammendrag"):
+        sammendrag = lag_sammendrag(rangert, metrikker)
 
     per_nivaa = PerNivaa(
         ingen=sum(p.historikknivaa == "ingen" for p in rangert),
@@ -93,7 +117,9 @@ def kjoer(innhold: bytes, filnavn: str) -> Kjoreresultat | Valideringsrapport:
         salg=salg,
         produkter=rangert,
         rapport=rapport,
-        sammendrag=_tomt_sammendrag(),
+        sammendrag=sammendrag,
         prognoser=prognoser,
         scenarioer=scenarioer,
+        backtest=backtest,
+        metrikker=metrikker,
     )

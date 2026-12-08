@@ -11,9 +11,12 @@ from fastapi.responses import JSONResponse
 from prognos.api.feil import OPPLASTING_STI
 from prognos.api.skjema import (
     Backtest,
+    BacktestMetrikkSvar,
+    BacktestPunktSvar,
     DatasettElement,
     DatasettSvar,
     HistorikkPunkt,
+    ModellBacktest,
     OpplastingSvar,
     ProduktDetaljSvar,
     ProduktElement,
@@ -23,6 +26,7 @@ from prognos.api.skjema import (
 )
 from prognos.db.innlasting import FIL_FOR_STOR_MELDING, avvist_rapport, last_inn_datasett
 from prognos.db.lesing import (
+    ProduktMedHistorikk,
     hent_datasett,
     hent_datasettliste,
     hent_produkt,
@@ -104,6 +108,29 @@ async def list_produkter(request: Request, id: int) -> list[ProduktElement]:
     return [ProduktElement.model_validate(p, from_attributes=True) for p in produkter]
 
 
+def _modell_backtest(funn: ProduktMedHistorikk, modell: str) -> ModellBacktest | None:
+    """De lagrede radene for modellen, uendret. `None` når modellen ikke er backtestet."""
+    metrikk = next((m for m in funn.backtest_metrikker if m.modell == modell), None)
+    if metrikk is None:
+        return None
+    return ModellBacktest(
+        metrikk=BacktestMetrikkSvar.model_validate(metrikk, from_attributes=True),
+        # Radene er lest sortert på `modell` og `maaned`.
+        punkter=[
+            BacktestPunktSvar.model_validate(b, from_attributes=True)
+            for b in funn.backtest_punkter
+            if b.modell == modell
+        ],
+    )
+
+
+def _backtest(funn: ProduktMedHistorikk) -> Backtest:
+    return Backtest(
+        sesongnaiv=_modell_backtest(funn, "sesongnaiv"),
+        ets=_modell_backtest(funn, "ets"),
+    )
+
+
 @ruter.get(OPPLASTING_STI + "/{id}/products/{produkt_id:path}", response_model=ProduktDetaljSvar)
 async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> ProduktDetaljSvar:
     motor = request.app.state.motor
@@ -119,7 +146,6 @@ async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> Produk
         if p.scenario_p10 is None or p.scenario_p50 is None or p.scenario_p90 is None
         else Scenariototal(p10=p.scenario_p10, p50=p.scenario_p50, p90=p.scenario_p90)
     )
-    # Backtesten fylles i Epic 5.
     return ProduktDetaljSvar(
         produkt_id=p.produkt_id,
         historikklengde=p.historikklengde,
@@ -132,5 +158,5 @@ async def hent_ett_produkt(request: Request, id: int, produkt_id: str) -> Produk
         historikk=[HistorikkPunkt.model_validate(s, from_attributes=True) for s in funn.historikk],
         prognose=[PrognosePunkt.model_validate(m, from_attributes=True) for m in funn.prognose],
         scenariototal=scenariototal,
-        backtest=Backtest(),
+        backtest=_backtest(funn),
     )
