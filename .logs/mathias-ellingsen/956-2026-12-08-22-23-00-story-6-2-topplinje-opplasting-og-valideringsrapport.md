@@ -21,6 +21,22 @@ Fullføre `bmad-build` for Story 6.2 etter at forrige økt ble avbrutt etter ret
 - `issues.md`: de to punktene fra 6.1 (`exact: true` og test av `sporringer.ts`) og punktet om at 6.2 skal implementeres er lukket. Servere ble ikke startet etter testene.
 
 ### Åpne punkter
-- Walkthrough av Story 6.2 (står på `review`). Sett den til `done` i sprintstatus, og skriv en innførsel i `docs/ki-logg.md`.
 - 6.3: GET-feil vises ikke. Feilet detalj gir `Skeleton` uten slutt, og feilet liste gir en tom velger (`deferred-work.md`, reviewfunn 9).
 - 6.3: Ventende fokus blir hengende når 409/500/*Ingen kontakt* kommer uten `<h2>` (`deferred-work.md`, reviewfunn 10).
+
+## 2026-12-08 kl. 22:37 — Mathias Ellingsen
+
+### Oppgave
+Mathias prøvde selv opplasting av en gyldig og en ugyldig fil i dashbordet, og begge virket. Han ba om at Story 6.2 settes til `done`, og om en innførsel i ki-loggen som nevner at speccen påsto at kjøringene var gjort før de var kjørt.
+
+### Plan
+- Sett `6-2-…` til `done` i `sprint-status.yaml`.
+- Skriv en ny innførsel nederst i `docs/ki-logg.md`.
+
+### Resultat
+- Story 6.2 er `done` i `sprint-status.yaml`, og koden ligger i `774f097`.
+- Ny innførsel i `docs/ki-logg.md` for Story 6.2. Den har et eget avsnitt *Påstand uten bevis*: notatene i speccen beskrev e2e- og backend-kjøringene (pytest på 162 s) som gjort før de var kjørt. Det ble avdekket i verifiseringen etter avbruddet, og den faktiske tiden var 167 s.
+- Punktet om gjennomgang og `done` er lukket i `issues.md`.
+
+### Åpne punkter
+- De to utsatte funnene for 6.3 (se forrige seksjon og `issues.md`).
