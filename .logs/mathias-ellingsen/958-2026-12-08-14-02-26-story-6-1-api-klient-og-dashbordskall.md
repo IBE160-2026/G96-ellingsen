@@ -65,3 +65,20 @@ Implementere Story 6.1 fra speccen (`bmad-build`): zod-kontrakt og API-klient, s
 - 6.2: `invalidateQueries` på `['datasett']` må ha `exact: true` (`deferred-work.md`).
 - 6.3/6.5: avgjør `retry` i TanStack Query. Standarden 3 gir *Ingen kontakt* etter ~7 s og prøver 404 på nytt (`deferred-work.md`).
 - Første story som bruker hookene, tester `sporringer.ts` (`error.utfall`, nøklene) (`deferred-work.md`).
+
+## 2026-12-08 kl. 14:31 — Mathias Ellingsen
+
+### Oppgave
+Sette Story 6.1 til `done` etter at Mathias selv hadde kjørt `npm test` og Playwright grønt. Føre valget om `button.tsx` i beslutningsloggen og skrive innførsel i `docs/ki-logg.md`.
+
+### Plan
+- Ny rad i beslutningsloggen. Story 6.1 satt til `done` i sprint-status. Ny innførsel i ki-loggen.
+
+### Resultat
+- Ny rad i `docs/research/research-plan.md`: `dark:`, `outline-none` og ringene på `aria-invalid` og `destructive` er bevisst fjernet fra `button.tsx` (R1).
+- `sprint-status.yaml`: `6-1-…` er `done`.
+- Ny innførsel i `docs/ki-logg.md`.
+- Koden og dokumentene ligger i `f47dcd7`.
+
+### Åpne punkter
+- Ingen nye. De tre utsatte funnene for 6.2, 6.3/6.5 og `sporringer.ts` står fortsatt åpne i `issues.md`.
