@@ -29,3 +29,20 @@
   summary: Gjenbruket av kjernekjøringen i API-testene (`backend/tests/api/conftest.py`) har ingen vakt mot en ny umerket test som patcher noe under `pipeline.kjoer` (`pipeline.lag_prognose`, `StatsForecast.forecast`, `StatsForecast.cross_validation`), og `test_de_avhengige_testene_har_markoeren` sjekker bare en håndført liste.
   evidence: Ingen nåværende umerket test patcher under `pipeline.kjoer` (grep av `monkeypatch.setattr` i `tests/api/`), så ingenting feiler i dag. En ny feilinjeksjonstest uten `ekte_kjoering` vil enten få et husket resultat og ikke nå feilen (avhengig av rekkefølgen), eller, hvis den er først med de byttene, legge et endret resultat i `_HUSKET` for senere tester. Mulig vakt: `husket` sammenligner funksjonene `kjoer` bruker med originalene fra import, og kjører ekte uten å huske når de avviker. Utvider valg 1B, så Mathias avgjør.
   decided: 2026-12-08. Mathias: ingen vakt i koden. I stedet en regel i `AGENTS.md`: nye tester med spioner eller feilinjeksjon skal ha markøren `ekte_kjoering` og føres i `AVHENGIGE` i `test_gjenbruk.py`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
+  summary: UX-DR5 på komponentnivå. shadcn `select` legges til og får kanten sjekket i 6.2 (datasettvelgeren), og `input` i 6.4 (søk).
+  evidence: 6.1 trenger ingen av komponentene og setter bare tokenet `--input`, som er kanten shadcn bruker (`border-input`).
+  decided: 2026-12-08. Mathias (R1): komponentene legges bare til i storyen som bruker dem.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
+  summary: `invalidateQueries({ queryKey: ['datasett'] })` treffer etter prefiks også `['datasett', id]`, så regelen «godkjent opplasting invaliderer bare `['datasett']`» krever `exact: true` i 6.2.
+  evidence: TanStack Query matcher nøkler etter prefiks som standard. Nøkkelformen er bestilt i AD-12, og 6.1 invaliderer ingenting.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
+  summary: `retry` i TanStack Query står på standardverdien 3. Da vises *Ingen kontakt* først etter omtrent 7 s, og 404 og `rapport` prøves på nytt, selv om `UtfallFeil` er deterministisk. 6.3 og 6.5 avgjør `retry`.
+  evidence: `sporringer.ts` setter ikke `retry`. Intent i 6.1: «Hvordan `feil` vises, avgjøres i 6.3 og 6.5». Ingen komponent bruker hookene ennå.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md`
+  summary: `sporringer.ts` (`pakkUt`/`UtfallFeil` og formen på `noekler`) har ingen test. Den første storyen som bruker hookene, skal pinne at et utfall som ikke er `ok`, kommer fram som `error.utfall`.
+  evidence: Ingen test importerer `sporringer.ts` (grep). Om `pakkUt` kastet `new Error(...)`, ville alt fortsatt vært grønt.

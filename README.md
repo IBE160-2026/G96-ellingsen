@@ -82,7 +82,7 @@ Maskin: AMD Ryzen 5 8400F (6 kjerner, 12 tråder), 16 GB minne, Windows 11 Home 
 
 Målt 2026-12-08 på maskinen over: 33 s for hver av opplastingene, både den kalde og den varme. Hele testen tok 66 s med generatoren.
 
-Frontend-tester (Vitest), fra `frontend/`:
+Frontend-tester (Vitest), fra `frontend/`. Backend trenger ikke kjøre fra før: kontrakttesten starter selv en backend på port 8001 mot en midlertidig database og stopper den etterpå. Den krever derfor `uv`. En backend som kjører på 8000, er ikke i veien.
 
 ```
 npm test

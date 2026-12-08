@@ -982,3 +982,32 @@ Også de andre AC-testene var sett røde, blant annet F11 med prognosen bare i m
 **Kilder:**
 - [Retro-dokument](../_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/959-2026-12-08-13-55-00-retro-epic-5.md](../.logs/mathias-ellingsen/959-2026-12-08-13-55-00-retro-epic-5.md)
+
+## 2026-12-08 — Story 6.1: API-klient, kontrakt og dashbordskall med designtokens
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.1 fra en spec jeg hadde godkjent tidligere samme dag. En subagent implementerte storyen. Etterpå gikk tre uavhengige reviewere gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Den samme subagenten rettet funnene.
+
+**Hva som ble laget:**
+- **Kontrakt og klient:** `lib/api/skjema.ts` er en zod-kopi av backend-skjemaene med `z.strictObject`. `lib/api/klient.ts` er eneste vei til API-et. Klienten kaster aldri, men gir ett av utfallene `ok`, `rapport`, `ingen_kontakt`, `tidsavbrudd` (120 s) og `feil`.
+- **Spørringer:** `lib/api/sporringer.ts` bruker TanStack Query med de fire faste nøklene og `staleTime: Infinity`.
+- **Formatering og tekster:** `lib/format.ts` formaterer tall og datoer etter norsk standard. `lib/tekster.ts` har alle de faste tekstene fra EXPERIENCE.md ordrett.
+- **Utseende:** tokenene fra DESIGN.md i `globals.css`. Bare lys modus, ingen skygger, og en global blå fokusring.
+- **Dashbordskall:** `app/page.tsx` har header, main, en skjult h1 og tomme plasser for panelene.
+- **Kontrakttest:** den starter selv backend på port 8001 mot en midlertidig database, så `npm test` krever ikke at backend kjører fra før.
+
+**Review:** De tre reviewerne kom med 26 funn.
+- **Rettet:** 13. Det viktigste var at en 201 uten `datasett_id` ga `ok` i stedet for `ingen_kontakt`. I tillegg var advarslene aldri sjekket mot ekte backend, fordi listen alltid var tom i testene. Og kontrakttesten kunne bli grønn mot en gammel backend som allerede sto på port 8001.
+- **Utsatt:** 3, til `deferred-work.md`: prefiksinvalidering (6.2), `retry: 3` (6.3/6.5) og en test for `sporringer.ts`.
+- **Avvist:** resten, med begrunnelse i speccen.
+
+Etter tiltak 1 fra retroen for Epic 5 kjørte reviewen selv på nytt mutasjonen der `encodeURIComponent` er fjernet. Den ga 3 røde tester, slik implementeringen oppga.
+
+**Mitt valg:** Implementeringen fjernet mer i `button.tsx` enn speccen ba om: `dark:`-klassene, `outline-none` og ringene på `aria-invalid` og `destructive`. Jeg godtok det. Uten mørk modus trengs ikke `dark:`, uten `outline-none` vises den blå fokusringen, og de to variantene brukes ikke. Valget er ført i beslutningsloggen etter R1.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING` var `npm test` (143 tester), `tsc`, Playwright (6 tester) og `uv run pytest` grønne. Pytest kjørte 477 tester på 172 s, under 2× fra 165 s (tiltak 2). Jeg kjørte `npm test` og Playwright selv, og alt var grønt. Story 6.1 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** De tre utsatte funnene for 6.2, 6.3/6.5 og den første storyen som bruker hookene.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/958-2026-12-08-14-02-26-story-6-1-api-klient-og-dashbordskall.md](../.logs/mathias-ellingsen/958-2026-12-08-14-02-26-story-6-1-api-klient-og-dashbordskall.md)

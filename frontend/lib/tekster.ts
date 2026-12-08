@@ -1,0 +1,127 @@
+// Faste brukertekster, ordrett fra EXPERIENCE.md («Faste tekster» og «Øvrige
+// faste tekster»). Malene er funksjoner. Tall formateres med `format.ts`.
+// Tekstene backend eier (avvisningsmalene, advarselslinjen om nullutfylling og
+// 409-teksten) står ikke her: de vises uendret fra rapporten.
+import type { Dommer, Historikknivaa } from "./api/skjema";
+import { formaterAntall } from "./format";
+
+// --- Landemerker og skjulte tekster -------------------------------------------
+
+export const ORDMERKE = "PROGNOS";
+export const DASHBORD_OVERSKRIFT = "PROGNOS – dashbord";
+/** Skjult tekst bak «–» for udefinert WAPE. */
+export const UDEFINERT = "udefinert";
+/** Skjult tekst bak «–» når produktet ikke har backtest. */
+export const INGEN_BACKTEST = "ingen backtest";
+
+// --- Faste tekster (PRD §11.2) -------------------------------------------------
+
+export const SCENARIO_MERKNAD =
+  "Totalene er summer av månedlige verdier. Det reelle spennet mellom Pessimistisk og Optimistisk er smalere enn det som vises.";
+export const INGEN_PROGNOSE = "Ingen prognose: under 12 måneders historikk";
+export const ETS_IKKE_BACKTESTET = "ETS er ikke backtestet (under 30 måneders historikk)";
+export const INGEN_BACKTEST_TABELL = "Ingen backtest (under 18 måneders historikk)";
+export const KJORING_PAAGAAR = "Kjører validering og prognose – dette kan ta opptil ett minutt";
+
+/** «✓ {n} produkter godkjent · {k} flagget (kort historikk)». */
+export function oppsummering(n: number, k: number): string {
+  const godkjent = `✓ ${formaterAntall(n)} ${n === 1 ? "produkt" : "produkter"} godkjent`;
+  return k === 0 ? godkjent : `${godkjent} · ${formaterAntall(k)} flagget (kort historikk)`;
+}
+
+/** «Fordeling: ingen {a} · sesongnaiv {b} · ets {c}». */
+export function fordeling(ingen: number, sesongnaiv: number, ets: number): string {
+  return `Fordeling: ingen ${formaterAntall(ingen)} · sesongnaiv ${formaterAntall(sesongnaiv)} · ets ${formaterAntall(ets)}`;
+}
+
+// --- Panelhoder ----------------------------------------------------------------
+
+export const PANEL_PRODUKTER = "Produkter";
+export const PANEL_SCENARIOER = "Scenarioer";
+export const PANEL_BACKTEST = "Backtest (siste 6 måneder)";
+
+export function prognoseOverskrift(produkt_id: string): string {
+  return `Prognose – ${produkt_id}`;
+}
+
+/** Underteksten under prognosehodet. Nivå *ingen* har ingen undertekst. */
+export const PROGNOSE_UNDERTEKST: Record<Historikknivaa, string | null> = {
+  ets: "ETS · 6 måneder fram",
+  sesongnaiv: "Sesongnaiv baseline · 6 måneder fram",
+  ingen: null,
+};
+
+// --- Dommerlinjen --------------------------------------------------------------
+
+const DOMMER_TEKST: Record<Dommer, string> = {
+  ets_slaar: "ETS slår baseline",
+  ets_taper: "ETS taper mot baseline",
+  lik: "ETS og baseline har lik WAPE",
+  kan_ikke_sammenlignes: "Kan ikke sammenlignes (WAPE er udefinert når faktisk salg er 0)",
+};
+
+export function dommerTekst(dommer: Dommer): string {
+  return DOMMER_TEKST[dommer];
+}
+
+// --- WAPE-oversikten -----------------------------------------------------------
+
+/** `x` og `y` kommer ferdig formatert fra `formaterWape`, med prosenttegn. */
+export function wapeOversikt(x: string, y: string, n: number, m: number): string {
+  if (m === 0) return "Total WAPE: ingen produkter har backtest for begge modellene";
+  return `Total WAPE: Sesongnaiv baseline ${x} · ETS ${y} · ETS slår baseline for ${formaterAntall(n)} av ${formaterAntall(m)} produkter`;
+}
+
+// --- Øvrige faste tekster ------------------------------------------------------
+
+export const AVVIST_OVERSKRIFT = "Fila ble avvist. Ingenting er lagret.";
+export function antallFeil(n: number): string {
+  return `${formaterAntall(n)} feil`;
+}
+export const KJORING_FEILET_OVERSKRIFT = "Prognosen kunne ikke kjøres. Ingenting er lagret.";
+export const TIDSAVBRUDD = "Kjøringen tok mer enn to minutter og ble stoppet.";
+export const INGEN_KONTAKT =
+  "Får ikke kontakt med PROGNOS-tjenesten. Sjekk at den kjører, og last siden på nytt.";
+
+export function kunneIkkeHente(produkt_id: string): string {
+  return `Kunne ikke hente data for ${produkt_id}`;
+}
+export const PROEV_IGJEN = "Prøv igjen";
+
+export function ingenTreff(sok: string): string {
+  return `Ingen produkter matcher «${sok}».`;
+}
+export const TOEM_SOEK = "Tøm søk";
+
+export function viserAv(x: number, n: number): string {
+  return `Viser ${formaterAntall(x)} av ${formaterAntall(n)}`;
+}
+
+export function visAdvarsler(n: number): string {
+  return `Vis advarsler (${formaterAntall(n)})`;
+}
+export const SKJUL_ADVARSLER = "Skjul advarsler";
+
+export const VIS_HISTORIKK = "Vis historikk som tabell";
+export const SKJUL_HISTORIKK = "Skjul historikktabell";
+export const VIS_DETALJER = "Vis detaljer per opprinnelse (6)";
+export const SKJUL_DETALJER = "Skjul detaljer per opprinnelse";
+
+export const LUKK = "Lukk";
+export const HOPP_TIL_PRODUKTLISTEN = "Hopp til produktlisten";
+export const KOLONNEKRAV = "CSV med kolonnene produkt_id, maaned, antall";
+
+/**
+ * `aria-label` på grafen. `fra` og `til` kommer ferdig formatert fra
+ * `formaterMaaned`. Malen for nivå *ingen* avgjøres i Story 6.5.
+ */
+export function grafAriaLabel(
+  produkt_id: string,
+  fra: string,
+  til: string,
+  sum: number,
+  p10Sum: number,
+  p90Sum: number,
+): string {
+  return `Prognose for ${produkt_id}: historikk fra ${fra} til ${til}, Forventet ${formaterAntall(sum)} over 6 måneder, spenn ${formaterAntall(p10Sum)}–${formaterAntall(p90Sum)}.`;
+}

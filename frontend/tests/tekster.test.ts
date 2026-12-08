@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+
+import * as tekster from "../lib/tekster";
+
+const HARDT = " ";
+
+describe("tekster.ts", () => {
+  it("n = 1 gir entall, k = 0 utelater flagget-delen", () => {
+    expect(tekster.oppsummering(1, 0)).toBe("✓ 1 produkt godkjent");
+  });
+
+  it("flertall og flagget-delen", () => {
+    expect(tekster.oppsummering(200, 3)).toBe(
+      "✓ 200 produkter godkjent · 3 flagget (kort historikk)",
+    );
+    expect(tekster.oppsummering(1, 1)).toBe(
+      "✓ 1 produkt godkjent · 1 flagget (kort historikk)",
+    );
+  });
+
+  it("fordeling", () => {
+    expect(tekster.fordeling(1, 2, 197)).toBe(
+      "Fordeling: ingen 1 · sesongnaiv 2 · ets 197",
+    );
+  });
+
+  it("WAPE-oversikten etter malen og ved m = 0", () => {
+    expect(tekster.wapeOversikt(`21,3${HARDT}%`, `18,1${HARDT}%`, 162, 180)).toBe(
+      `Total WAPE: Sesongnaiv baseline 21,3${HARDT}% · ETS 18,1${HARDT}% · ETS slår baseline for 162 av 180 produkter`,
+    );
+    expect(tekster.wapeOversikt("–", "–", 0, 0)).toBe(
+      "Total WAPE: ingen produkter har backtest for begge modellene",
+    );
+  });
+
+  it("dommerlinjen har fire varianter", () => {
+    expect(tekster.dommerTekst("ets_slaar")).toBe("ETS slår baseline");
+    expect(tekster.dommerTekst("ets_taper")).toBe("ETS taper mot baseline");
+    expect(tekster.dommerTekst("lik")).toBe("ETS og baseline har lik WAPE");
+    expect(tekster.dommerTekst("kan_ikke_sammenlignes")).toBe(
+      "Kan ikke sammenlignes (WAPE er udefinert når faktisk salg er 0)",
+    );
+  });
+
+  it("øvrige maler", () => {
+    expect(tekster.prognoseOverskrift("P-109")).toBe("Prognose – P-109");
+    expect(tekster.antallFeil(3)).toBe("3 feil");
+    expect(tekster.kunneIkkeHente("P-109")).toBe("Kunne ikke hente data for P-109");
+    expect(tekster.ingenTreff("xyz")).toBe("Ingen produkter matcher «xyz».");
+    expect(tekster.viserAv(4, 200)).toBe("Viser 4 av 200");
+    expect(tekster.visAdvarsler(2)).toBe("Vis advarsler (2)");
+    expect(tekster.grafAriaLabel("P-109", "jan. 2024", "nov. 2026", 960, 820, 1110)).toBe(
+      `Prognose for P-109: historikk fra jan. 2024 til nov. 2026, Forventet 960 over 6 måneder, spenn 820–1${HARDT}110.`,
+    );
+  });
+
+  it("de ekstra tekstene", () => {
+    expect(tekster.DASHBORD_OVERSKRIFT).toBe("PROGNOS – dashbord");
+    expect(tekster.UDEFINERT).toBe("udefinert");
+    expect(tekster.INGEN_BACKTEST).toBe("ingen backtest");
+  });
+
+  // Uavhengig kopi, skrevet ordrett fra EXPERIENCE.md L73–137.
+  it.each([
+    ["SCENARIO_MERKNAD", "Totalene er summer av månedlige verdier. Det reelle spennet mellom Pessimistisk og Optimistisk er smalere enn det som vises."],
+    ["INGEN_PROGNOSE", "Ingen prognose: under 12 måneders historikk"],
+    ["ETS_IKKE_BACKTESTET", "ETS er ikke backtestet (under 30 måneders historikk)"],
+    ["INGEN_BACKTEST_TABELL", "Ingen backtest (under 18 måneders historikk)"],
+    ["KJORING_PAAGAAR", "Kjører validering og prognose – dette kan ta opptil ett minutt"],
+    ["PANEL_PRODUKTER", "Produkter"],
+    ["PANEL_SCENARIOER", "Scenarioer"],
+    ["PANEL_BACKTEST", "Backtest (siste 6 måneder)"],
+    ["AVVIST_OVERSKRIFT", "Fila ble avvist. Ingenting er lagret."],
+    ["KJORING_FEILET_OVERSKRIFT", "Prognosen kunne ikke kjøres. Ingenting er lagret."],
+    ["TIDSAVBRUDD", "Kjøringen tok mer enn to minutter og ble stoppet."],
+    ["INGEN_KONTAKT", "Får ikke kontakt med PROGNOS-tjenesten. Sjekk at den kjører, og last siden på nytt."],
+    ["PROEV_IGJEN", "Prøv igjen"],
+    ["TOEM_SOEK", "Tøm søk"],
+    ["SKJUL_ADVARSLER", "Skjul advarsler"],
+    ["VIS_HISTORIKK", "Vis historikk som tabell"],
+    ["SKJUL_HISTORIKK", "Skjul historikktabell"],
+    ["VIS_DETALJER", "Vis detaljer per opprinnelse (6)"],
+    ["SKJUL_DETALJER", "Skjul detaljer per opprinnelse"],
+    ["LUKK", "Lukk"],
+    ["HOPP_TIL_PRODUKTLISTEN", "Hopp til produktlisten"],
+    ["KOLONNEKRAV", "CSV med kolonnene produkt_id, maaned, antall"],
+  ])("%s er ordrett", (navn, tekst) => {
+    expect((tekster as Record<string, unknown>)[navn]).toBe(tekst);
+  });
+
+  it("prognoseundertekstene er ordrett", () => {
+    expect(tekster.PROGNOSE_UNDERTEKST).toEqual({
+      ets: "ETS · 6 måneder fram",
+      sesongnaiv: "Sesongnaiv baseline · 6 måneder fram",
+      ingen: null,
+    });
+  });
+
+  function alleTekster(): string[] {
+    return Object.values(tekster).flatMap((verdi): string[] => {
+      if (typeof verdi === "string") return [verdi];
+      if (typeof verdi === "function") {
+        if (verdi === tekster.dommerTekst) return [];
+        const args = Array.from({ length: verdi.length }, () => 1);
+        return [String((verdi as (...a: unknown[]) => unknown)(...args))];
+      }
+      if (verdi && typeof verdi === "object") {
+        return Object.values(verdi).filter((v): v is string => typeof v === "string");
+      }
+      return [];
+    });
+  }
+
+  it("ingen tekst inneholder utropstegn", () => {
+    const alle = [
+      ...alleTekster(),
+      ...(["ets_slaar", "ets_taper", "lik", "kan_ikke_sammenlignes"] as const).map(
+        tekster.dommerTekst,
+      ),
+      tekster.wapeOversikt("–", "–", 0, 0),
+      tekster.oppsummering(1, 0),
+      tekster.oppsummering(2, 0),
+    ];
+    expect(alle.length).toBeGreaterThan(30);
+    expect(alle.filter((t) => t.includes("!"))).toEqual([]);
+  });
+});

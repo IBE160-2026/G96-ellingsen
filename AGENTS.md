@@ -29,6 +29,10 @@ Regel fra retroen for Epic 3 (`_bmad-output/implementation-artifacts/epic-3-retr
 
 - Strider et reviewfunn mot den låste delen av speccen (`<frozen-after-approval>`), skal det legges fram for Mathias med begrunnelse. Det skal ikke avvises fordi teksten er låst. Låste tekster kan også være feil: 409-teksten i Story 3.5 ble avvist i reviewen og måtte endres etterpå.
 
+Regel fra retroen for Epic 5 (`_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md`, tiltak 1):
+
+- Fører implementeringen opp mutasjoner som skal ha gitt rød test, kjører reviewen minst én av dem på nytt før storyen settes til `done`. Gjelder en av dem et akseptkriterium, er det alltid den som kjøres. En påstand om at en test er sett rød, er ikke bevis før noen andre har sjekket den (R2). I Story 5.2 sto en mutasjon på lista som aldri kunne gi rødt.
+
 Regel fra Story 5.5 (beslutning fra Mathias 2026-12-08):
 
 - API-testene gjenbruker resultatet fra `pipeline.kjoer` per filinnhold (`backend/tests/api/conftest.py`). Nye tester med spioner eller feilinjeksjon, altså tester som bytter ut eller lytter på noe `pipeline.kjoer` bruker, skal ha markøren `@pytest.mark.ekte_kjoering` og føres i `AVHENGIGE` i `backend/tests/api/test_gjenbruk.py`. Uten markøren kan testen få et lagret resultat og aldri nå feilen, eller legge et endret resultat i lageret for senere tester.
