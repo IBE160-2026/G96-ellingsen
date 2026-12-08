@@ -84,3 +84,4 @@
 - [x] 2026-12-08 [story-5-4-backtest-i-api](961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md) — implementere Story 5.4 fra specen (`ready-for-dev`) i en ny `bmad-build`-økt (løst 2026-12-08)
 - [ ] 2026-12-08 [story-5-4-backtest-i-api](961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md) — testtiden økte fra 68 s til 330 s (omtrent 4,8×, over grensen på 2× i specen). Lagt inn som akseptkriterium i Story 5.5 i epics.md 2026-12-08: felles fikstur med én opplasting for testene som bare leser det syntetiske datasettet, under 136 s og ingen nye pakker (R1)
 - [ ] 2026-12-08 [story-5-4-backtest-i-api](961-2026-12-08-00-36-31-story-5-4-backtest-i-api.md) — skjemaversjon 4: slett `backend/data/prognos.db` før neste start (AD-13)
+- [ ] 2026-12-08 [story-5-5-svartid](960-2026-12-08-01-39-19-story-5-5-svartid.md) — implementere Story 5.5 fra speccen (`ready-for-dev`) i en ny `bmad-build`-økt
