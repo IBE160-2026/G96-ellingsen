@@ -37,3 +37,31 @@ Implementere Story 6.3 fra speccen med `bmad-build`: røde rapporter for *Kjøri
 - M5: fokus-nullstillingen er ikke bevist av noen test, fordi alle veier som setter fokus, nå har et mål. Mathias avgjør om det holder (`deferred-work.md`).
 - En frakoblet nettleser (`networkMode: "online"`) kan sette GET-spørringene på pause uten feil, så lasteboksen står uten slutt. Det fantes før 6.3, er ikke verifisert, og saken avgjøres med `context.setOffline(true)` (`deferred-work.md`).
 - Story 6.3 står på `review`. Etter Mathias' gjennomgang settes den til `done`, og det føres en innførsel i `docs/ki-logg.md`.
+
+## 2026-12-08 kl. 23:13 — Mathias Ellingsen
+
+### Oppgave
+Mathias tok stilling til de to utsatte reviewfunnene. Fokus-nullstillingen skal fjernes, fordi den ikke kan bevises med en test. Spørringene skal få `networkMode: "always"` (NFR-1), med en Playwright-test som er sett rød uten innstillingen. Begge valgene skal føres i beslutningsloggen, og punktene skal lukkes.
+
+### Plan
+- Fjerne nullstillingen i fokus-effekten og beholde testen for hengende fokus.
+- Sette `networkMode: "always"` i alle `*Sporring`, og teste med en side der nettleseren melder at den er frakoblet. `addInitScript` setter `navigator.onLine` til `false` og sender `offline`. `context.setOffline` ville også stoppet forespørslene til backend.
+- Føre to nye rader i beslutningsloggen, lukke punktene i `deferred-work.md` og `issues.md`, og kjøre alle testene.
+
+### Resultat
+- `frontend/components/dashbord.tsx`: fokus-effekten er tilbake til `if (maal) { maal.focus(); setFokus(null); }`.
+- `frontend/lib/api/sporringer.ts`: `networkMode: "always"` i de fire `*Sporring`.
+- `frontend/e2e/feil.spec.ts`: ny test, «dashbordet laster når nettleseren melder at den er frakoblet». Den er grønn med innstillingen og rød uten (kjørt i PowerShell, fila gjenopprettet etterpå).
+- `docs/research/research-plan.md`: to nye rader i beslutningsloggen. `deferred-work.md` har fått `resolved` på begge punktene. Speccen har fått seksjonen «Etter reviewen: beslutninger fra Mathias».
+- Testene i PowerShell uten `PYTHONIOENCODING`:
+
+  | Kjøring | Resultat |
+  |---|---|
+  | `npm test` | 167/167 |
+  | `tsc` | ingen feil |
+  | `npx playwright test` | 40/40 |
+  | `uv run pytest` | 477 grønne, 1 hoppet over, 172 s |
+
+### Åpne punkter
+- Opplastingen (`useMutation` i `dashbord.tsx`) bruker fortsatt `networkMode: "online"`. Melder nettleseren at den er frakoblet, kan opplastingen bli stående på pause bak sløret. Det er ikke testet. Mathias avgjør om den skal få den samme innstillingen.
+- Story 6.3 står på `review`. Etter gjennomgangen settes den til `done`, og det føres en innførsel i `docs/ki-logg.md`.
