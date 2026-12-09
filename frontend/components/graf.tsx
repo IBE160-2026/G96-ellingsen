@@ -48,9 +48,7 @@ import {
   kunneIkkeHente,
   prognoseOverskrift,
 } from "@/lib/tekster";
-
-/** Forrige produkt står så lenge før `Skeleton` vises (EXPERIENCE.md). */
-const FORRIGE_STAAR_MS = 150;
+import { useVistDetalj } from "@/lib/vist-detalj";
 
 /** Øktminnet for historikktabellen. Gjelder på tvers av produkter. */
 const HISTORIKKTABELL_NOEKKEL = "prognos.historikktabell";
@@ -426,33 +424,14 @@ export function Graf({
 }) {
   const overskrift = useRef<HTMLHeadingElement>(null);
   const [historikkAapen, setHistorikkAapen] = useState(false);
-  // Forrige detalj som ble vist. Den står i 150 ms mens et nytt produkt hentes.
-  // Etter en feil og under *Datasett byttes* (`produkt_id === null`) finnes
-  // det ingen forrige, så `Skeleton` vises med en gang.
-  const [forrige, setForrige] = useState<ProduktDetaljSvar | null>(null);
-  const [skjelettFor, setSkjelettFor] = useState<string | null>(null);
   const [flyttFokus, setFlyttFokus] = useState(false);
-
-  if (detalj !== undefined && detalj !== forrige) setForrige(detalj);
-  if ((feilet || produkt_id === null) && forrige !== null) setForrige(null);
+  // Detaljen, forrige detalj de første 150 ms, eller `Skeleton` (`lib/vist-detalj.ts`).
+  const { vist, skjelett } = useVistDetalj({ produkt_id, detalj, feilet, laster });
 
   // Øktminnet leses etter montering, så server og klient rendrer det samme.
   useEffect(() => {
     setHistorikkAapen(lesHistorikktabell());
   }, []);
-
-  const noekkel = produkt_id ?? "";
-  const venter = detalj === undefined && !feilet && laster;
-  useEffect(() => {
-    // Ventingen er over: neste venting på samme produkt starter med forrige
-    // i 150 ms igjen.
-    if (!venter) {
-      setSkjelettFor(null);
-      return;
-    }
-    const timer = setTimeout(() => setSkjelettFor(noekkel), FORRIGE_STAAR_MS);
-    return () => clearTimeout(timer);
-  }, [venter, noekkel]);
 
   // «Prøv igjen» forsvinner, så fokus går til panelets overskrift.
   useEffect(() => {
@@ -473,10 +452,6 @@ export function Graf({
 
   if (produkt_id === null && !laster) return null;
 
-  // Hva som vises: detaljen, forrige detalj de første 150 ms, `Skeleton` eller feilen.
-  const vist: ProduktDetaljSvar | null =
-    detalj ?? (venter && skjelettFor !== noekkel ? forrige : null);
-  const skjelett = vist === null && !feilet;
   const visesId = vist?.produkt_id ?? produkt_id;
   const undertekst =
     vist === null || vist.prognosemodell === null ? null : PROGNOSE_UNDERTEKST[vist.prognosemodell];

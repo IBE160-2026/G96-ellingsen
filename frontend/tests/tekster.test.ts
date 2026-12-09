@@ -61,6 +61,19 @@ describe("tekster.ts", () => {
     expect(tekster.historikkTabellTekst("P-121")).toBe("Historikk for P-121 per måned");
   });
 
+  it("tabelloverskriftene for scenario, backtest og detaljer (beslutningsloggen 2026-12-09)", () => {
+    expect(tekster.scenarioTabellTekst("P-101")).toBe("Scenarioer for P-101 per måned, med sum");
+    expect(tekster.backtestTabellTekst("P-101", true)).toBe(
+      "Backtest for P-101, siste 6 måneder: sesongnaiv baseline og ETS",
+    );
+    expect(tekster.backtestTabellTekst("P-123", false)).toBe(
+      "Backtest for P-123, siste 6 måneder: sesongnaiv baseline",
+    );
+    expect(tekster.detaljTabellTekst("P-109")).toBe(
+      "Detaljer per opprinnelse – P-109. Avvik = |faktisk − P50|. WAPE = Σ avvik / Σ faktisk.",
+    );
+  });
+
   it("tilgjengelig navn på en rad i produktlisten", () => {
     expect(tekster.produktNavn("P-109", `24,0${HARDT}%`, ["ETS taper"])).toBe(
       `P-109, WAPE 24,0${HARDT}%, flagg: ETS taper`,
@@ -121,6 +134,25 @@ describe("tekster.ts", () => {
     ["PROGNOSE_MARKOER", "Prognose"],
     ["PIL", "→"],
     ["FYLT_INN", "(fylt inn)"],
+    // Story 6.6, ordrett fra EXPERIENCE.md («Scenariotabell», «Backtest-tabell»,
+    // «Detaljer per opprinnelse») og DESIGN.md.
+    ["P10", "P10"],
+    ["P50", "P50"],
+    ["P90", "P90"],
+    ["SUM", "Sum"],
+    ["SESONGNAIV_BASELINE", "Sesongnaiv baseline"],
+    ["ETS", "ETS"],
+    ["WAPE", "WAPE"],
+    ["INTERVALLDEKNING", "Intervalldekning"],
+    ["MAAL", "Mål"],
+    ["BASELINE_P50", "Baseline P50"],
+    ["BASELINE_AVVIK", "Baseline avvik"],
+    ["BASELINE_I_SPENN", "Baseline i spenn"],
+    ["ETS_P50", "ETS P50"],
+    ["ETS_AVVIK", "ETS avvik"],
+    ["ETS_I_SPENN", "ETS i spenn"],
+    ["JA", "ja"],
+    ["NEI", "nei"],
   ])("%s er ordrett", (navn, tekst) => {
     expect((tekster as Record<string, unknown>)[navn]).toBe(tekst);
   });

@@ -1145,3 +1145,38 @@ Resten ble avvist med begrunnelse i speccen. Reviewen kjørte to mutasjoner på 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-5-graf-med-historikk-prognose-og-spenn.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/950-2026-12-09-00-42-53-story-6-5-graf.md](../.logs/mathias-ellingsen/950-2026-12-09-00-42-53-story-6-5-graf.md)
+
+## 2026-12-09 — Story 6.6: Scenariotabell, backtest-tabell og detaljer per opprinnelse
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.6 fra speccen jeg godkjente samme dag. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etterpå kjørte jeg testene og prøvde tabellene selv. Jeg avgjorde to punkter, og Claude Code rettet dem med tester som var sett røde først.
+
+**Hva som ble laget:**
+- **Tre tabeller (`tabeller.tsx`), med tall uendret fra API-et:**
+  - Scenariotabellen har Pessimistisk/Forventet/Optimistisk, med P10/P50/P90 som undertekst, og sumraden er `scenariototal`. Merknaden står under og er koblet med `aria-describedby`. Ved nivå *ingen* står «Ingen prognose: under 12 måneders historikk» i stedet for radene.
+  - Backtest-tabellen har baseline før ETS, med WAPE og Intervalldekning fra `metrikk`. Dommerlinjen kommer fra `dommer`, ikke fra WAPE-tallene. Ved *sesongnaiv* står «ETS er ikke backtestet …» i ETS-kolonnen, og ved *ingen* står den faste teksten. Udefinert WAPE vises som «–» med skjult «udefinert».
+  - Detaljer per opprinnelse vises i full bredde. Captionen er synlig og har formelen, og Σ står i sumraden fra `metrikk`. Knappen har pilikonet fra mockupen, og åpen/lukket huskes i `sessionStorage`.
+  - Tabellene er ekte `<table>` med `<caption>` og `scope`, uten tabstopp.
+- **Samme produkt overalt:** graf og tabeller får den samme detaljen fra `hentProdukt`, så de bytter samtidig ved klikk og piltast (FR-19). De står også når søket skjuler valgt produkt (FR-26). 150 ms-regelen er trukket ut av grafen i `lib/vist-detalj.ts`, og `graf.spec.ts` er grønn uten endringer.
+- **Tester:** `e2e/tabeller.spec.ts` har 19 tester. *ETS taper*-testen laster selv opp `ets_taper.csv`. NFR-5-testen regner Σ avvik / Σ faktisk fra de viste cellene og sammenligner med WAPE-cellen. `tests/tekster.test.ts` er utvidet.
+
+**Review:** 15 funn. Fire ble rettet, alle i testene:
+- Testen sjekket ikke at tabellene viser forrige produkt de første 150 ms, bare at `Skeleton` ikke kommer for tidlig.
+- Detaljområdet var ikke med i testen for *Datasett byttes*.
+- Tab-løkken startet i `body`, ikke ved detaljknappen.
+- Målet for `aria-controls` ble ikke sjekket mens tabellen var lukket.
+
+Resten ble avvist med begrunnelse i speccen. For eksempel garanterer backenden at `begge` har begge modellene og en `dommer`. Reviewen kjørte M1 (FR-19) og M14 (150 ms) på nytt, og begge ga rødt (tiltak 1 fra Epic 5).
+
+**Beslutninger etter at jeg prøvde tabellene:**
+- Ved feil i produktdetaljen står overskriftene «Scenarioer» og «Backtest» med tomt område under. Implementeringen hadde fjernet hele panelet. Feilen og «Prøv igjen» står fortsatt bare i grafen.
+- Detaljknappen skal ha pilikonet fra mockupen (ned når lukket, opp når åpen), med `aria-hidden`.
+
+Begge er ført i beslutningsloggen. Testene ble sett røde mot den gamle koden, og etterpå med pilene byttet om og med `aria-hidden="false"`.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 210/210 og `npx playwright test` 91/91. `uv run pytest` ga 477 grønne og 1 hoppet over, på 174 s, under 2 × 165 s. Story 6.6 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-6-scenariotabell-backtest-tabell-og-detaljer-per-opprinnelse.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/948-2026-12-09-16-46-05-story-6-6-tabeller.md](../.logs/mathias-ellingsen/948-2026-12-09-16-46-05-story-6-6-tabeller.md)

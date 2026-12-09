@@ -12,6 +12,11 @@
 //
 // Story 6.5: grafpanelet viser detaljen for produktet som hentes. Feil i
 // produktdetaljen vises i grafområdet, aldri som *Ingen kontakt* i rapporten.
+//
+// Story 6.6: scenariotabellen, backtest-tabellen og detaljene viser den samme
+// detaljen som grafen, så de bytter samtidig (FR-19) og står utenfor søket
+// (FR-26). Om detaljene er åpne, eies her, siden knappen og tabellen står i
+// ulike områder.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -19,6 +24,7 @@ import { Graf } from "@/components/graf";
 import { Lasteboks } from "@/components/lasteboks";
 import { Produktliste } from "@/components/produktliste";
 import { Feilliste, RoedRapport } from "@/components/roed-rapport";
+import { Backtesttabell, Detaljtabell, Scenariotabell, useDetaljerAapen } from "@/components/tabeller";
 import { Topplinje } from "@/components/topplinje";
 import { Valideringsrapport } from "@/components/valideringsrapport";
 import { lastOpp } from "@/lib/api/klient";
@@ -35,6 +41,7 @@ import {
   useProdukter,
 } from "@/lib/api/sporringer";
 import { MAKS_FILSTOERRELSE } from "@/lib/opplasting";
+import type { DetaljInn } from "@/lib/vist-detalj";
 import {
   AVVIST_OVERSKRIFT,
   DASHBORD_OVERSKRIFT,
@@ -111,6 +118,7 @@ export function Dashbord() {
   const [produktvalg, setProduktvalg] = useState<Produktvalg | null>(null);
   const [hentevalg, setHentevalg] = useState<Produktvalg | null>(null);
   const tastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [detaljerAapen, endreDetaljer] = useDetaljerAapen();
 
   const rapportOverskrift = useRef<HTMLHeadingElement>(null);
   const lastOppKnapp = useRef<HTMLButtonElement>(null);
@@ -313,6 +321,13 @@ export function Dashbord() {
     liste.isPending ||
     (listeFeilet && henter) ||
     (valgtId !== null && produkter.data === undefined && (!produkter.isError || henter));
+  // Graf og tabeller får de samme inputene, så de viser det samme produktet.
+  const produktDetalj: DetaljInn = {
+    produkt_id: grafProdukt,
+    detalj: grafProdukt === null ? undefined : produkt.data,
+    feilet: grafProdukt !== null && produkt.isError && produkt.data === undefined,
+    laster: grafProdukt === null ? listeLaster : produkt.isPending,
+  };
 
   function rapport() {
     if (vist?.type === "avvist") {
@@ -396,19 +411,19 @@ export function Dashbord() {
             </div>
             <div className="flex min-w-0 flex-col gap-panel-gap">
               <div data-omraade="graf">
-                <Graf
-                  produkt_id={grafProdukt}
-                  detalj={grafProdukt === null ? undefined : produkt.data}
-                  feilet={grafProdukt !== null && produkt.isError && produkt.data === undefined}
-                  laster={grafProdukt === null ? listeLaster : produkt.isPending}
-                  onProevIgjen={() => void produkt.refetch()}
-                />
+                <Graf {...produktDetalj} onProevIgjen={() => void produkt.refetch()} />
               </div>
               <div className="grid gap-panel-gap lg:grid-cols-2">
-                <div data-omraade="scenario" />
-                <div data-omraade="backtest" />
+                <div data-omraade="scenario" className="min-w-0">
+                  <Scenariotabell {...produktDetalj} />
+                </div>
+                <div data-omraade="backtest" className="min-w-0">
+                  <Backtesttabell {...produktDetalj} aapen={detaljerAapen} onAapen={endreDetaljer} />
+                </div>
               </div>
-              <div data-omraade="detaljer" />
+              <div data-omraade="detaljer" className="min-w-0">
+                <Detaljtabell {...produktDetalj} aapen={detaljerAapen} />
+              </div>
             </div>
           </div>
           <div data-omraade="wape" />

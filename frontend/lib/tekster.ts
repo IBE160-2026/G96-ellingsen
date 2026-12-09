@@ -189,3 +189,50 @@ export function grafAriaLabel(
 ): string {
   return `Prognose for ${produkt_id}: historikk fra ${fra} til ${til}, Forventet ${formaterAntall(sum)} over 6 måneder, spenn ${formaterAntall(p10Sum)}–${formaterAntall(p90Sum)}.`;
 }
+
+// --- Scenario-, backtest- og detaljtabellen (Story 6.6) --------------------------
+
+/** Underteksten under scenarionavnene. Scenarionavnene er hovedordene. */
+export const P10 = "P10";
+export const P50 = "P50";
+export const P90 = "P90";
+export const SUM = "Sum";
+
+/** Kolonnene i backtest-tabellen, med baseline først. */
+export const SESONGNAIV_BASELINE = "Sesongnaiv baseline";
+export const ETS = "ETS";
+/** Radene i backtest-tabellen. */
+export const WAPE = "WAPE";
+export const INTERVALLDEKNING = "Intervalldekning";
+/** Skjult tekst i øverste venstre celle i backtest-tabellen. */
+export const MAAL = "Mål";
+
+/** Kolonnene i detaljtabellen per opprinnelse (EXPERIENCE.md). */
+export const BASELINE_P50 = "Baseline P50";
+export const BASELINE_AVVIK = "Baseline avvik";
+export const BASELINE_I_SPENN = "Baseline i spenn";
+export const ETS_P50 = "ETS P50";
+export const ETS_AVVIK = "ETS avvik";
+export const ETS_I_SPENN = "ETS i spenn";
+/** «i spenn»: P10 ≤ faktisk ≤ P90. */
+export const JA = "ja";
+export const NEI = "nei";
+
+/** Skjult `<caption>` på scenariotabellen (beslutningsloggen 2026-12-09). */
+export function scenarioTabellTekst(produkt_id: string): string {
+  return `Scenarioer for ${produkt_id} per måned, med sum`;
+}
+
+/**
+ * Skjult `<caption>` på backtest-tabellen (beslutningsloggen 2026-12-09).
+ * `medEts` er `false` når ETS ikke er backtestet.
+ */
+export function backtestTabellTekst(produkt_id: string, medEts: boolean): string {
+  const modeller = medEts ? "sesongnaiv baseline og ETS" : "sesongnaiv baseline";
+  return `Backtest for ${produkt_id}, siste 6 måneder: ${modeller}`;
+}
+
+/** Synlig `<caption>` på detaljtabellen (beslutningsloggen 2026-12-09). */
+export function detaljTabellTekst(produkt_id: string): string {
+  return `Detaljer per opprinnelse – ${produkt_id}. Avvik = |faktisk − P50|. WAPE = Σ avvik / Σ faktisk.`;
+}
