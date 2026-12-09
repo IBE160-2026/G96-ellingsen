@@ -54,6 +54,13 @@ describe("tekster.ts", () => {
     );
   });
 
+  it("grafens aria-label ved nivå ingen og tabelloverskriften (beslutningsloggen 2026-12-09)", () => {
+    expect(tekster.grafAriaLabelIngen("P-121", "mars 2026", "okt. 2026")).toBe(
+      "Historikk for P-121 fra mars 2026 til okt. 2026. Ingen prognose: under 12 måneders historikk.",
+    );
+    expect(tekster.historikkTabellTekst("P-121")).toBe("Historikk for P-121 per måned");
+  });
+
   it("tilgjengelig navn på en rad i produktlisten", () => {
     expect(tekster.produktNavn("P-109", `24,0${HARDT}%`, ["ETS taper"])).toBe(
       `P-109, WAPE 24,0${HARDT}%, flagg: ETS taper`,
@@ -102,6 +109,18 @@ describe("tekster.ts", () => {
     ["FLAGG_KORT_HISTORIKK", "kort historikk"],
     ["FLAGG_ETS_TAPER", "ETS taper"],
     ["FIL_FOR_STOR", "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."],
+    // Story 6.5, ordrett fra EXPERIENCE.md («Graf», «Historikktabell») og DESIGN.md.
+    ["FORKLARING_HISTORIKK", "Historikk"],
+    ["FORKLARING_FORVENTET", "Forventet (P50)"],
+    ["FORKLARING_SPENN", "Spenn Pessimistisk–Optimistisk (P10–P90)"],
+    ["FAKTISK", "Faktisk"],
+    ["PESSIMISTISK", "Pessimistisk"],
+    ["FORVENTET", "Forventet"],
+    ["OPTIMISTISK", "Optimistisk"],
+    ["MAANED", "Måned"],
+    ["PROGNOSE_MARKOER", "Prognose"],
+    ["PIL", "→"],
+    ["FYLT_INN", "(fylt inn)"],
   ])("%s er ordrett", (navn, tekst) => {
     expect((tekster as Record<string, unknown>)[navn]).toBe(tekst);
   });

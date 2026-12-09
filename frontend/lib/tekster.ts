@@ -141,9 +141,43 @@ export const LUKK = "Lukk";
 export const HOPP_TIL_PRODUKTLISTEN = "Hopp til produktlisten";
 export const KOLONNEKRAV = "CSV med kolonnene produkt_id, maaned, antall";
 
+// --- Grafen (Story 6.5) ----------------------------------------------------------
+
+/** Forklaringen under grafen (EXPERIENCE.md, «Graf»). */
+export const FORKLARING_HISTORIKK = "Historikk";
+export const FORKLARING_FORVENTET = "Forventet (P50)";
+export const FORKLARING_SPENN = "Spenn Pessimistisk–Optimistisk (P10–P90)";
+
+/** Navnene i tooltipen og kolonnen i historikktabellen. */
+export const FAKTISK = "Faktisk";
+export const PESSIMISTISK = "Pessimistisk";
+export const FORVENTET = "Forventet";
+export const OPTIMISTISK = "Optimistisk";
+export const MAANED = "Måned";
+
+/** Etiketten ved horisontmarkøren. Pila «→» står for seg, `aria-hidden`. */
+export const PROGNOSE_MARKOER = "Prognose";
+export const PIL = "→";
+
+/** Står etter tallet for utfylte måneder i historikktabellen (FR-4). */
+export const FYLT_INN = "(fylt inn)";
+
+/** Skjult `<caption>` på historikktabellen. */
+export function historikkTabellTekst(produkt_id: string): string {
+  return `Historikk for ${produkt_id} per måned`;
+}
+
+/**
+ * `aria-label` på grafen ved nivå *ingen* (beslutningsloggen 2026-12-09).
+ * `fra` og `til` kommer ferdig formatert fra `formaterMaaned`.
+ */
+export function grafAriaLabelIngen(produkt_id: string, fra: string, til: string): string {
+  return `Historikk for ${produkt_id} fra ${fra} til ${til}. ${INGEN_PROGNOSE}.`;
+}
+
 /**
  * `aria-label` på grafen. `fra` og `til` kommer ferdig formatert fra
- * `formaterMaaned`. Malen for nivå *ingen* avgjøres i Story 6.5.
+ * `formaterMaaned`. Summene er `scenariototal` fra API-et.
  */
 export function grafAriaLabel(
   produkt_id: string,

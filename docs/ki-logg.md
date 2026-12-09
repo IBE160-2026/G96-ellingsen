@@ -1110,3 +1110,38 @@ Ett funn ble utsatt til 6.5/6.6: feil i produktdetaljen vises ikke ennå. Åtte 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-4-produktliste-med-de-svakeste-oeverst-og-soek.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/952-2026-12-08-23-51-13-story-6-4-produktliste.md](../.logs/mathias-ellingsen/952-2026-12-08-23-51-13-story-6-4-produktliste.md)
+
+## 2026-12-09 — Story 6.5: Graf med historikk, prognose og spenn
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.5 fra speccen jeg godkjente samme natt. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etterpå prøvde jeg grafen selv. Jeg tok stilling til tre punkter, og Claude Code rettet y-aksen og kjørte testene på nytt.
+
+**Hva som ble laget:**
+- **Grafpanelet (`graf.tsx`), bygd med Recharts (`~3.11.3`, den eneste nye avhengigheten):**
+  - Historikken er heltrukket, P50 stiplet (`6 4`), og spennet P10–P90 er et bånd med kanter. Markøren «Prognose →» står ved første prognosemåned.
+  - Siste faktiske måned får P10, P50 og P90 lik `antall`, så kurven henger sammen. Ellers vises dataene uendret fra API-et.
+  - Panelhodet har undertekst etter modell («ETS · 6 måneder fram» eller «Sesongnaiv baseline · 6 måneder fram»). Ved nivå *ingen* står bare historikken og «Ingen prognose: under 12 måneders historikk».
+  - Grafen er `role="img"` med `aria-label`, og summene kommer fra `scenariototal`. Grafen kan ikke fokuseres, har ingen animasjon, og Esc skjuler tooltipen.
+  - Historikktabellen kan vises og skjules. Nyeste måned står øverst, utfylte måneder er merket, og valget huskes i `sessionStorage`.
+  - Ved bytte av produkt står forrige i 150 ms, og så vises `Skeleton` med `aria-busy`. Feil i produktdetaljen gir «Kunne ikke hente data for …» med «Prøv igjen». Dette lukker det utsatte funnet fra 6.4.
+- **Tester:** `e2e/graf.spec.ts` har 14 tester. `tests/tekster.test.ts` er utvidet, og `tests/akse.test.ts` er ny.
+
+**Review:** 18 funn. Fire ble rettet:
+- 150 ms-regelen ble hoppet over ved ny venting på samme produkt.
+- Under *Datasett byttes* sto produktet fra forrige datasett.
+- To tester manglet: grafen under datasettbytte, og tomt grafområde når produktlisten feiler.
+- En kommentar om Esc var feil.
+
+Resten ble avvist med begrunnelse i speccen. Reviewen kjørte to mutasjoner på nytt, og begge ga rødt: Esc uten lytter og animasjon på P50 (tiltak 1 fra Epic 5). Den første animasjonstesten kunne ikke slå ut, fordi Recharts animerer `stroke-dasharray`, ikke `d`. Den ble rettet før review.
+
+**Beslutninger etter at jeg prøvde grafen:**
+- Den skjulte overskriften på historikktabellen, «Historikk for {produkt_id} per måned», godtas. EXPERIENCE.md krever `<caption>`, men har ingen tekst. Den er ført i beslutningsloggen.
+- Høyre marg på 32 px godtas, slik at «apr. 2027» ikke kuttes.
+- Y-aksen skal ha runde verdier (0, 50, 100, 150), ikke stegene Recharts velger selv (0, 55, 110). Ny `lib/akse.ts` gir steg på 1, 2 eller 5 × 10^n. En e2e-test og en enhetstest dekker det, og begge er sett røde: den gamle aksen ga steget 55.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 192/192 og `npx playwright test` 72/72. `uv run pytest` ga 477 grønne og 1 hoppet over, på 166 s, under 2 × 165 s. Story 6.5 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-5-graf-med-historikk-prognose-og-spenn.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/950-2026-12-09-00-42-53-story-6-5-graf.md](../.logs/mathias-ellingsen/950-2026-12-09-00-42-53-story-6-5-graf.md)

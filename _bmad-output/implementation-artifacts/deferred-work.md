@@ -73,3 +73,4 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-4-produktliste-med-de-svakeste-oeverst-og-soek.md`
   summary: Feil ved henting av produktdetaljen (`useProdukt`) vises ikke, og «Lukk» henter den ikke på nytt. Må på plass når detaljen vises i Story 6.5/6.6.
   evidence: `dashbord.tsx` monterer `useProdukt(valgtId, hentProdukt)` uten å bruke `isError`/`refetch`, og `prefetchQuery` svelger feil.
+  resolved: 2026-12-09. Grafpanelet i Story 6.5 viser «Kunne ikke hente data for {produkt_id}» med «Prøv igjen», som henter detaljen på nytt. Testen «feil i produktdetaljen …» i `e2e/graf.spec.ts` dekker det.

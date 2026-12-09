@@ -9,9 +9,13 @@
 // Story 6.4: valgt produkt hører til datasettet. Uten et valg for datasettet
 // som vises, er første rad valgt (autovalg). Produktdetaljen hentes med en gang
 // ved autovalg og klikk, og 200 ms etter siste piltast.
+//
+// Story 6.5: grafpanelet viser detaljen for produktet som hentes. Feil i
+// produktdetaljen vises i grafområdet, aldri som *Ingen kontakt* i rapporten.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { Graf } from "@/components/graf";
 import { Lasteboks } from "@/components/lasteboks";
 import { Produktliste } from "@/components/produktliste";
 import { Feilliste, RoedRapport } from "@/components/roed-rapport";
@@ -128,8 +132,8 @@ export function Dashbord() {
     produktvalg !== null && produktvalg.datasett === valgtId ? produktvalg.produkt_id : autovalg;
   const hentProdukt =
     hentevalg !== null && hentevalg.datasett === valgtId ? hentevalg.produkt_id : autovalg;
-  // Detaljen vises i Story 6.5 og 6.6.
-  useProdukt(valgtId, hentProdukt);
+  // Detaljen vises i grafen (Story 6.5) og i tabellene (Story 6.6).
+  const produkt = useProdukt(valgtId, hentProdukt);
 
   useEffect(() => () => avbrytTast(), []);
 
@@ -301,6 +305,9 @@ export function Dashbord() {
   const visesId = ventende ?? valgtId;
   // *Datasett byttes* for lista: et bytte venter, eller produktene er ikke
   // hentet ennå (også når de hentes på nytt etter «Lukk»).
+  // *Datasett byttes*: grafen viser `Skeleton`, ikke produktet fra forrige
+  // datasett, til det nye datasettet er hentet.
+  const grafProdukt = ventende === null ? hentProdukt : null;
   const listeLaster =
     ventende !== null ||
     liste.isPending ||
@@ -388,7 +395,15 @@ export function Dashbord() {
               />
             </div>
             <div className="flex min-w-0 flex-col gap-panel-gap">
-              <div data-omraade="graf" />
+              <div data-omraade="graf">
+                <Graf
+                  produkt_id={grafProdukt}
+                  detalj={grafProdukt === null ? undefined : produkt.data}
+                  feilet={grafProdukt !== null && produkt.isError && produkt.data === undefined}
+                  laster={grafProdukt === null ? listeLaster : produkt.isPending}
+                  onProevIgjen={() => void produkt.refetch()}
+                />
+              </div>
               <div className="grid gap-panel-gap lg:grid-cols-2">
                 <div data-omraade="scenario" />
                 <div data-omraade="backtest" />
