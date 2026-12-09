@@ -1580,6 +1580,13 @@ slik at PROGNOS virker for meg uansett hvordan jeg jobber, og sensor kan se at h
 **Then** finnes ingen modaler, bekreftelsesdialoger, toast-varsler, uendelig scrolling, grafanimasjoner, trafikklysfarger, KPI-kort eller mørk modus (UX-DR30)
 **And** ingen synlige brukertekster er på engelsk utover fagbegrepene i ordlista (ETS, WAPE, P10/P50/P90), og overskriftene og scenarionavnene er de norske (NFR-4)
 
+**Given** dashbordet ved 1280 × 720
+**When** det sammenlignes med mockupen `key-dashbord.html`
+**Then** har hvert panel ramme og en grå overskriftslinje, som `panel` og `panel-header` i DESIGN.md (`1px solid {colors.border}`, `{rounded.md}`, og overskriftslinjen i `{colors.surface-subtle}` med kantlinje under)
+**And** produktlisten har kolonneoverskriftene «Produkt» og «WAPE» over radene, som `.plist-head` i mockupen
+**And** lenkeknappene «Vis historikk som tabell» og «Vis detaljer per opprinnelse» har aksentfargen (`{colors.primary}`, `button-link` i DESIGN.md)
+**And** innholdet har maksbredden fra mockupen (1280 px, bredden mockupen er tegnet i)
+
 **Given** at appen er installert
 **When** nettverket kobles fra og sensor følger UJ-1 med en egen CSV-fil
 **Then** fungerer opplasting, rapport, produktliste, graf og tabeller uten nett (NFR-1)
@@ -1599,3 +1606,4 @@ slik at PROGNOS virker for meg uansett hvordan jeg jobber, og sensor kan se at h
 - Playwright: spinneren står stille med `prefers-reduced-motion: reduce`.
 - Sporbarhetstabell i README eller i `docs/` som viser hvilken test som dekker hvert av F1–F14 (NFR-6).
 - Manuell kontroll (NFR-1): UJ-1 med nettverket koblet fra. Resultatet føres i sesjonsloggen med dato og maskin.
+- Manuell kontroll: utseendet ved 1280 × 720 sammenlignet med `key-dashbord.html` (panelrammer og overskriftslinjer, kolonneoverskriftene i produktlisten, aksentfargen på lenkeknappene, maksbredden). Resultatet føres i sesjonsloggen.
