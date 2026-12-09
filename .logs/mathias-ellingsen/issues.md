@@ -115,3 +115,5 @@
 - [x] 2026-12-09 [story-6-5-graf](950-2026-12-09-00-42-53-story-6-5-graf.md) — godkjenn den skjulte tabelloverskriften «Historikk for {produkt_id} per måned» på historikktabellen (EXPERIENCE.md krever `<caption>`, men gir ingen tekst) (løst 2026-12-09: Mathias godkjente teksten, ført i beslutningsloggen)
 - [x] 2026-12-09 [story-6-5-graf](950-2026-12-09-00-42-53-story-6-5-graf.md) — ny innførsel i `docs/ki-logg.md` når Story 6.5 settes fra `review` til `done` (løst 2026-12-09: innførselen er skrevet, og 6.5 er `done`)
 - [x] 2026-12-09 [story-6-5-graf](950-2026-12-09-00-42-53-story-6-5-graf.md) — vurder avvikene fra mockupen i walkthrough-en: y-aksen deler opp automatisk (0, 55, 110 …), og høyre marg er 32 px (løst 2026-12-09: Mathias godtok margen på 32 px, og y-aksen har nå runde verdier fra `lib/akse.ts`)
+- [ ] 2026-12-09 [story-6-6-spec](949-2026-12-09-16-15-50-story-6-6-spec.md) — Story 6.6 er `ready-for-dev` og implementeres i en ny `bmad-build`-økt
+- [ ] 2026-12-09 [story-6-6-spec](949-2026-12-09-16-15-50-story-6-6-spec.md) — før de nye caption-tekstene for 6.6 (scenario, backtest, detaljer med formel) som nye rader i beslutningsloggen
