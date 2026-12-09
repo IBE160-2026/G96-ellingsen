@@ -20,7 +20,13 @@ test("dashbordet har header, main og en skjult h1", async ({ page }) => {
   expect(boks?.width).toBeLessThanOrEqual(1);
   expect(boks?.height).toBeLessThanOrEqual(1);
 
-  for (const omraade of ["rapport", "produktliste", "graf", "scenario", "backtest", "detaljer", "wape"]) {
+  for (const omraade of ["rapport", "produktliste", "graf", "scenario", "backtest", "detaljer"]) {
     await expect(main.locator(`[data-omraade="${omraade}"]`)).toHaveCount(1);
   }
+
+  // WAPE-linjen er en `<footer>` rett etter `</main>`, inne i app-roten, som i
+  // mockupen `key-dashbord.html` (Story 6.7).
+  await expect(main.locator('[data-omraade="wape"]')).toHaveCount(0);
+  const wape = page.locator('[data-app-rot] > main + footer[data-omraade="wape"]');
+  await expect(wape).toHaveCount(1);
 });

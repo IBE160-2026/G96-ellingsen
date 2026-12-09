@@ -1180,3 +1180,34 @@ Begge er ført i beslutningsloggen. Testene ble sett røde mot den gamle koden, 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-6-scenariotabell-backtest-tabell-og-detaljer-per-opprinnelse.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/948-2026-12-09-16-46-05-story-6-6-tabeller.md](../.logs/mathias-ellingsen/948-2026-12-09-16-46-05-story-6-6-tabeller.md)
+
+## 2026-12-09 — Story 6.7: WAPE-oversikt for alle produkter
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.7 fra speccen jeg godkjente samme dag. En subagent implementerte storyen. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etterpå sammenlignet jeg dashbordet med `key-dashbord.html` ved 1280 × 720.
+
+**Hva som ble laget:**
+- **WAPE-linjen (`wape-oversikt.tsx`):** en `<footer data-omraade="wape">` rett etter `</main>`, som i mockupen. Den viser `sammendrag` fra `GET /api/datasets/{id}` uendret, med baseline før ETS, og malen for m = 0 når ingen produkter har backtest for begge modellene. Linjen er statisk, uten knapp, tabstopp eller `aria-live`.
+- **Festet nederst fra 1024 px:** høyden måles med `ResizeObserver` og legges i `--wape-hoeyde`. `<html>` får `scroll-padding-bottom`, og produktlisten får høyden `100vh` minus linjen, så linjen aldri dekker et fokusert element. Under 1024 px står linjen sist i flyten.
+- **Lastetilstand:** `Skeleton` med `aria-busy="true"` mens et datasett byttes, mens detaljen hentes på nytt etter «Lukk», og ved første innlasting. Ingen tekst fra forrige datasett står under byttet. Feiler hentingen, er linjen tom, og rapporten viser feilen.
+- **Historikkknappen i grafen** har fått pilikonet fra mockupen, likt detaljknappen fra 6.6.
+- **Tester:** `e2e/wape.spec.ts` har 10 tester. Forventede tall leses fra API-et og formateres i testen med `Intl`, uavhengig av `format.ts`. Ikontesten i `graf.spec.ts` ble sett rød mot koden før ikonet.
+
+**Review:** 11 funn. Tre ble rettet:
+- Linjen viste ingen `Skeleton` mens datasettlista ble hentet første gang, og grenen for første henting av detaljen var ikke testet.
+- Halvdelen av matriseraden der det ikke finnes noe datasett (lista feilet), manglet test.
+- Raden i beslutningsloggen sa ikke at høyden rundes opp.
+
+Resten ble avvist med begrunnelse i speccen. Reviewen kjørte mutasjonen «`aria-busy` fjernet» på nytt, og den ga 3 røde tester (tiltak 1 fra Epic 5).
+
+**Beslutninger:**
+- Pilikonet på historikkknappen og WAPE-linjen som `<footer>` utenfor `<main>` er ført i beslutningsloggen.
+- Høyden rundes opp til hele piksler (`Math.ceil`). Uten det var linjen 37,19 px og dekket siste rad i listen med 0,06 px. Jeg godtok avviket fra speccens «lik linjens målte høyde».
+- Ved sammenligningen med mockupen stemte funksjonen og tallene. Utseendet ellers (panelrammer, kolonneoverskrifter i produktlisten, aksentfarge på lenkeknappene og maksbredde) er lagt til i Story 6.8.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 210/210 og `npx playwright test` 102/102. `uv run pytest` ga 477 grønne og 1 hoppet over, på 164 s, under 2 × 165 s. Story 6.7 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-7-wape-oversikt-for-alle-produkter.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/946-2026-12-09-17-46-04-story-6-7-wape-oversikt.md](../.logs/mathias-ellingsen/946-2026-12-09-17-46-04-story-6-7-wape-oversikt.md)

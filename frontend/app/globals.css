@@ -117,6 +117,11 @@
   }
   html {
     @apply font-sans;
+    /* WAPE-linjen er festet nederst fra 1024 px. Høyden måles i
+       `wape-oversikt.tsx`, så fokuserte elementer ikke havner under linjen. */
+    @variant lg {
+      scroll-padding-bottom: var(--wape-hoeyde, 0px);
+    }
   }
   body {
     @apply bg-background text-foreground text-body;

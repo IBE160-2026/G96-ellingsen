@@ -257,7 +257,7 @@ export function Produktliste({
   return (
     <nav
       aria-label={PANEL_PRODUKTER}
-      className="flex flex-col gap-2 lg:sticky lg:top-0 lg:max-h-screen"
+      className="flex flex-col gap-2 lg:sticky lg:top-0 lg:max-h-[calc(100vh_-_var(--wape-hoeyde,0px))]"
     >
       <h2 className="text-panel-heading">{PANEL_PRODUKTER}</h2>
       <div className="flex flex-col gap-1">

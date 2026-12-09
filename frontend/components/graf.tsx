@@ -6,6 +6,7 @@
 // til, er at P10, P50 og P90 for siste faktiske måned settes lik `antall`, så
 // båndet og P50 henger sammen med historikken. Mens et nytt produkt hentes,
 // står forrige i 150 ms, og så vises `Skeleton` med `aria-busy`.
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   Area,
@@ -369,7 +370,13 @@ function Historikktabell({
   return (
     <Collapsible open={aapen} onOpenChange={onAapen}>
       <CollapsibleTrigger asChild>
-        <Button variant="link" className="mt-2 min-h-8 px-0 text-table">
+        <Button variant="link" className="mt-2 min-h-8 gap-1 px-0 text-table">
+          {/* Pilikonet fra mockupen: ned når lukket, opp når åpen. */}
+          {aapen ? (
+            <ChevronUp aria-hidden="true" className="size-3.5" />
+          ) : (
+            <ChevronDown aria-hidden="true" className="size-3.5" />
+          )}
           {aapen ? SKJUL_HISTORIKK : VIS_HISTORIKK}
         </Button>
       </CollapsibleTrigger>

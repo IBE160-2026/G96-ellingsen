@@ -17,6 +17,9 @@
 // detaljen som grafen, så de bytter samtidig (FR-19) og står utenfor søket
 // (FR-26). Om detaljene er åpne, eies her, siden knappen og tabellen står i
 // ulike områder.
+//
+// Story 6.7: WAPE-linjen viser `sammendrag` for datasettet som vises, og har
+// *Datasett byttes* på samme betingelse som rapporten.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -27,6 +30,7 @@ import { Feilliste, RoedRapport } from "@/components/roed-rapport";
 import { Backtesttabell, Detaljtabell, Scenariotabell, useDetaljerAapen } from "@/components/tabeller";
 import { Topplinje } from "@/components/topplinje";
 import { Valideringsrapport } from "@/components/valideringsrapport";
+import { WapeOversikt } from "@/components/wape-oversikt";
 import { lastOpp } from "@/lib/api/klient";
 import type { Valideringsrapport as Rapport } from "@/lib/api/skjema";
 import {
@@ -311,6 +315,17 @@ export function Dashbord() {
 
   const vist: RoedVariant | null = roed ?? (visHentefeil ? { type: "ingenKontakt" } : null);
   const visesId = ventende ?? valgtId;
+  // *Datasett byttes* for rapporten og WAPE-linjen: et bytte pågår, eller
+  // lista eller detaljen hentes på nytt etter «Lukk».
+  const datasettByttes = ventende !== null || ((listeFeilet || detaljFeilet) && henter);
+  // Lista hentes første gang (som produktlisten), eller detaljen for valgt
+  // datasett er ikke kommet ennå (rapporten viser da også `Skeleton`). Har
+  // hentingen feilet, er linjen tom, og rapporten viser feilen.
+  const wapeLaster =
+    datasettByttes ||
+    liste.isPending ||
+    (valgtId !== null && detalj.data === undefined && !detaljFeilet);
+  const sammendrag = valgtId === null ? null : (detalj.data?.sammendrag ?? null);
   // *Datasett byttes* for lista: et bytte venter, eller produktene er ikke
   // hentet ennå (også når de hentes på nytt etter «Lukk»).
   // *Datasett byttes*: grafen viser `Skeleton`, ikke produktet fra forrige
@@ -369,7 +384,7 @@ export function Dashbord() {
       );
     }
     // *Datasett byttes*: et bytte pågår, eller lista eller detaljen hentes på nytt.
-    if (ventende !== null || ((listeFeilet || detaljFeilet) && henter)) {
+    if (datasettByttes) {
       return (
         <Valideringsrapport key={`laster-${visesId}`} rapport={null} overskriftRef={rapportOverskrift} />
       );
@@ -426,8 +441,8 @@ export function Dashbord() {
               </div>
             </div>
           </div>
-          <div data-omraade="wape" />
         </main>
+        <WapeOversikt sammendrag={sammendrag} laster={wapeLaster} />
       </div>
       <Lasteboks aktiv={kjoerer} />
     </>

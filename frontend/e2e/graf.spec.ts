@@ -388,6 +388,38 @@ test("historikktabellen: nyeste øverst, «(fylt inn)», og åpen ved bytte av p
   await expect(omraade(page).getByRole("table")).toHaveCount(0);
 });
 
+test("historikkknappen har pilikonet fra mockupen: ned når lukket, opp når åpen, skjult for skjermleseren", async ({ page }) => {
+  // Stiene er de samme som i `key-dashbord.html` (chevron ned og opp, 14 px).
+  const NED = "m6 9 6 6 6-6";
+  const OPP = "m18 15-6-6-6 6";
+  const VIS = "Vis historikk som tabell";
+  const SKJUL = "Skjul historikktabell";
+  await aapneSeed(page);
+  await velgProdukt(page, "P-101");
+  const knapp = omraade(page).locator("button", { hasText: /historikk/ });
+  await expect(knapp).toHaveCount(1);
+
+  for (const [tekst, sti] of [
+    [VIS, NED],
+    [SKJUL, OPP],
+  ] as const) {
+    await expect(knapp).toHaveText(tekst);
+    const ikon = knapp.locator("svg");
+    await expect(ikon).toHaveCount(1);
+    await expect(ikon).toHaveAttribute("aria-hidden", "true");
+    await expect(ikon.locator("path")).toHaveAttribute("d", sti);
+    await expect(ikon).toHaveCSS("width", "14px");
+    await expect(ikon).toHaveCSS("height", "14px");
+    // Ikonet står foran teksten, og navnet er bare teksten.
+    expect(await knapp.evaluate((k) => k.firstElementChild?.tagName.toLowerCase())).toBe("svg");
+    await expect(knapp).toHaveAccessibleName(tekst);
+    if (tekst === VIS) await knapp.click();
+  }
+  // Lukket igjen, så økten ikke husker en åpen tabell for andre tester.
+  await knapp.click();
+  await expect(knapp).toHaveText(VIS);
+});
+
 test("bytte av produkt: forrige står i minst 150 ms, så `Skeleton` med `aria-busy`", async ({ page }) => {
   let slipp: () => void = () => {};
   const sperre = new Promise<void>((r) => (slipp = r));
