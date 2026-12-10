@@ -1237,3 +1237,4 @@ Resten ble avvist med begrunnelse i speccen. Reviewen kjørte mutasjonen «`aria
 
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-8-tilgjengelighet-responsiv-layout-og-hele-arbeidsflyten.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/944-2026-12-10-16-47-00-story-6-8-tilgjengelighet.md](../.logs/mathias-ellingsen/944-2026-12-10-16-47-00-story-6-8-tilgjengelighet.md)
