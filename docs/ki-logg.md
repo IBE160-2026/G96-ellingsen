@@ -1256,3 +1256,37 @@ Resten ble avvist med begrunnelse i speccen. Reviewen kjørte mutasjonen «`aria
 **Kilder:**
 - [Retro-dokument](../_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/943-2026-12-10-16-58-00-retro-epic-6.md](../.logs/mathias-ellingsen/943-2026-12-10-16-58-00-retro-epic-6.md)
+
+## 2026-12-10 — Gjennomgang mot sensorveiledningen (del 1)
+
+**Økt:** Ba Claude Code om å lese `Sensorveiledning-del-1.pdf`, gå gjennom repoet mot de sju kriteriene og lage en plan før noe ble endret. Jeg godkjente planen med presiseringer og ba om at den ble gjennomført, med én commit per tema.
+
+**Hva KI-en fant:**
+- **README:** manglet skjermbilde, mappestruktur, omfang for v1 og forklaring av hvorfor arbeidet ikke har branches og pull requests. Tittelen og åpningen sa ikke hva appen gjør.
+- **Ruff:** 22 funn med standardreglene i ruff 0.17.7: 9 `UP012`, 5 `I001`, 4 `FLY002`, og ett hver av `SIM114`, `ISC004`, `ASYNC221` og `PLW1510`. Fire av dem lå i `src/`, resten i testene.
+- **Død kode:** ingen utkommentert kode, ingen TODO eller `console.log` og ingen løse testfiler. `vulture` ga 13 treff.
+- **Rotmappa:** tre filer og mapper (`PRODUCT_BRIEF.md`, `tilbakemelding-product-brief.md`, `.docs/`) som ikke hørte hjemme der etter vanlige regler.
+
+**Hva som ble endret:**
+- README har ny tittel (PROGNOS), skjermbilde, «Les dette først», omfang for v1 med lenke til PRD-en, mappestruktur, arbeidsmåte uten pull requests, kodekontroll, og testresultatene. Sesjonsloggene og UX-mappa er lagt inn i «Les dette først».
+- Alle 22 ruff-funn er rettet (15 med autofiks, 7 for hånd), og `ruff` ligger i dev-avhengighetene.
+- Etter plan-godkjenningen sjekket jeg `vulture`-treffene for hånd. Alle er falske: `_utc` er en `field_serializer` som Pydantic kaller, og feltene i `typer.py` settes i pipelinen og leses av API-et, frontend eller testene (`pessimistisk` og `optimistisk` leses bare av F6-testene, som er meningen). Ingen kode ble fjernet.
+- `test.skip` i `tilgjengelighet.spec.ts:592` er betinget (bare når maskinen mangler en IPv4-adresse utenom loopback) og har en begrunnelse.
+- Frontend har ingen engelsk tekst som brukeren ser. All tekst står i `lib/tekster.ts` på norsk.
+
+**Valg jeg tok:**
+- Filene i rotmappa ble bevisst ikke flyttet. De ble lagt der av eller etter faglærerens oppsett, og faglæreren er sensor. De forklares i README i stedet.
+- `spikes/` blir der den er og forklares i README.
+- Frontend får ingen ESLint. README sier at TypeScript i strict-modus er kontrollen.
+- Grenen `revider-product-brief` beholdes og nevnes i README.
+- Bård Pettersen nevnes ikke i README.
+
+**Forslag fra KI-en som var feil:**
+- KI-en påsto at npm-pakka `cn` var ubrukt og fjernet den. Det var feil: `frontend/lib/utils.ts` importerer `cn/config`. Greppet lette bare etter `from "cn"` og fanget ikke undersiden. Jeg oppdaget feilen før commit, og endringen ble rullet tilbake. Pakka står i `package.json` som før.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `uv run ruff check .` uten funn, `uv run pytest` 477 grønne og 1 hoppet over, `npm test` 212/212 og `npx playwright test` 122/122. Etter at testene ble kjørt, er bare README og dokumenter endret.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- Sesjonslogg: [.logs/mathias-ellingsen/936-2026-12-10-21-12-46-sensorveiledning-readme-og-ryddighet.md](../.logs/mathias-ellingsen/936-2026-12-10-21-12-46-sensorveiledning-readme-og-ryddighet.md)
