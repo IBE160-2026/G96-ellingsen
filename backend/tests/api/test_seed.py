@@ -20,7 +20,7 @@ from prognos.domene.typer import Kjoreresultat, Valideringsrapport
 from prognos.main import lag_app
 from prognos.oppstart import GammeltSkjemaFeil, SeedFeil
 
-ENKEL = "produkt_id,maaned,antall\nA,2025-01,3\n".encode("utf-8")
+ENKEL = b"produkt_id,maaned,antall\nA,2025-01,3\n"
 VENTETID_S = 10
 
 
@@ -120,7 +120,7 @@ async def test_seedsti_som_er_en_mappe_stopper_oppstarten(
 
 async def test_avvist_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: Path) -> None:
     seed = tmp_path / "feil.csv"
-    seed.write_bytes("produkt_id,maaned,antall\nP-1,2025-13,3\nP-2,2025-01,x\n".encode("utf-8"))
+    seed.write_bytes(b"produkt_id,maaned,antall\nP-1,2025-13,3\nP-2,2025-01,x\n")
     with pytest.raises(SeedFeil) as feil:
         await _start(lag_app(db_sti, seed_sti=seed))
     assert str(feil.value) == (

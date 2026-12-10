@@ -86,22 +86,20 @@ def test_innlasting_lager_alle_seks() -> None:
 
 
 def test_sjekken_fanger_kall_og_hopper_over_domenet() -> None:
-    kilde = "\n".join(
-        [
-            "from prognos.db import Datasett as D",
-            "from prognos.db.modeller import Salg",
-            "from prognos import db",
-            "import prognos.db.modeller as m",
-            "from .modeller import Produkt",
-            "from prognos.domene.typer import Produkt as DomeneProdukt",
-            "D(filnavn='x')",
-            "Salg()",
-            "db.Datasett()",
-            "m.Produkt()",
-            "Produkt()",
-            "DomeneProdukt()",
-            "prognos.domene.typer.Salg()",
-        ]
+    kilde = (
+        "from prognos.db import Datasett as D\n"
+        "from prognos.db.modeller import Salg\n"
+        "from prognos import db\n"
+        "import prognos.db.modeller as m\n"
+        "from .modeller import Produkt\n"
+        "from prognos.domene.typer import Produkt as DomeneProdukt\n"
+        "D(filnavn='x')\n"
+        "Salg()\n"
+        "db.Datasett()\n"
+        "m.Produkt()\n"
+        "Produkt()\n"
+        "DomeneProdukt()\n"
+        "prognos.domene.typer.Salg()"
     )
     assert modellkall(kilde, "prognos.db") == [
         "D",

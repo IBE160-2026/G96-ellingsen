@@ -24,7 +24,11 @@ from prognos.api.skjema import (
     RapportSvar,
     Scenariototal,
 )
-from prognos.db.innlasting import FIL_FOR_STOR_MELDING, avvist_rapport, last_inn_datasett
+from prognos.db.innlasting import (
+    FIL_FOR_STOR_MELDING,
+    avvist_rapport,
+    last_inn_datasett,
+)
 from prognos.db.lesing import (
     ProduktMedHistorikk,
     hent_datasett,

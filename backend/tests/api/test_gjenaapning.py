@@ -19,7 +19,7 @@ from prognos.domene.typer import Kjoreresultat, Valideringsrapport
 from prognos.main import lag_app
 
 SYNTETISK = Path(prognos.konstanter.BACKEND_MAPPE).parent / "testdata" / "syntetisk.csv"
-SPESIELL = "produkt_id,maaned,antall\nP/1,2025-01,3\nKjøttboller,2025-02,4\n".encode("utf-8")
+SPESIELL = "produkt_id,maaned,antall\nP/1,2025-01,3\nKjøttboller,2025-02,4\n".encode()
 
 
 @asynccontextmanager

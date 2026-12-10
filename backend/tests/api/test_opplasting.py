@@ -158,7 +158,7 @@ async def test_godkjent_salg_er_lik_fila(syntetisk_opplastet: SyntetiskOpplastet
 async def test_utfylt_maaned_lagres_med_0_og_utfylt(
     klient: httpx.AsyncClient, db_sti: Path
 ) -> None:
-    innhold = "produkt_id,maaned,antall\nP-1,2025-01,4\nP-1,2025-03,5\n".encode("utf-8")
+    innhold = b"produkt_id,maaned,antall\nP-1,2025-01,4\nP-1,2025-03,5\n"
     svar = await _last_opp(klient, innhold, "hull.csv")
     assert svar.status_code == 201
     with closing(sqlite3.connect(db_sti)) as forbindelse:
@@ -172,7 +172,7 @@ async def test_utfylt_maaned_lagres_med_0_og_utfylt(
 
 
 async def test_9_sifre_lagres_uendret(klient: httpx.AsyncClient, db_sti: Path) -> None:
-    innhold = "produkt_id,maaned,antall\nP-1,1900-01,999999999\n".encode("utf-8")
+    innhold = b"produkt_id,maaned,antall\nP-1,1900-01,999999999\n"
     svar = await _last_opp(klient, innhold, "stor.csv")
     assert svar.status_code == 201
     with closing(sqlite3.connect(db_sti)) as forbindelse:
@@ -233,7 +233,7 @@ async def test_avvist_tegnkoding_gir_422_og_ingen_rader(
 
 
 async def test_avvist_10_sifre_og_aar_1899(klient: httpx.AsyncClient, db_sti: Path) -> None:
-    innhold = "produkt_id,maaned,antall\nP-1,1899-12,3\nP-1,2025-01,0000000001\n".encode("utf-8")
+    innhold = b"produkt_id,maaned,antall\nP-1,1899-12,3\nP-1,2025-01,0000000001\n"
     svar = await _last_opp(klient, innhold, "grenser.csv")
     assert svar.status_code == 422
     assert svar.json()["rapport"]["feil"] == [

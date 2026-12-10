@@ -142,6 +142,16 @@ Ende-til-ende-tester (Playwright), fra `frontend/`. Stopp backend og frontend f�
 npx playwright test
 ```
 
+### Kodekontroll
+
+Backend lintes med [ruff](https://docs.astral.sh/ruff/) med standardreglene i den låste versjonen. Den ligger i dev-avhengighetene, så `uv sync --frozen` installerer den. Fra `backend/`:
+
+```
+uv run ruff check .
+```
+
+Frontend har ingen ESLint. Kontrollen der er TypeScript i strict-modus (`"strict": true` i `frontend/tsconfig.json`), sammen med Vitest- og Playwright-testene.
+
 ## Slik ble KI brukt og kvalitetssikret
 
 KI (Claude Code, med BMAD-skillene i `.claude/skills/`) skrev det meste av koden og testene. Mathias styrte med beslutninger, leste diffene og kjørte manuelle kontroller. Hver story gikk gjennom spec, implementering og en uavhengig gjennomgang med egne subagenter før den ble satt til `done`.

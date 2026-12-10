@@ -8,7 +8,7 @@ from collections.abc import Mapping
 
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.modeller import HORISONT
-from prognos.domene.typer import Prognosemaaned, Scenariomaaned, Scenarioer
+from prognos.domene.typer import Prognosemaaned, Scenarioer, Scenariomaaned
 
 
 def lag_scenarioer(prognose: tuple[Prognosemaaned, ...]) -> Scenarioer:

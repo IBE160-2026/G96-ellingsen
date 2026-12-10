@@ -303,9 +303,7 @@ def ulovlige_importer(kilde: str) -> list[str]:
             continue
         for modul in moduler:
             topp = modul.split(".")[0]
-            if modul.startswith(".") or topp in FORBUDTE:
-                funn.append(modul)
-            elif topp not in sys.stdlib_module_names and topp not in TILLATTE_TREDJEPART:
+            if modul.startswith(".") or topp in FORBUDTE or topp not in sys.stdlib_module_names and topp not in TILLATTE_TREDJEPART:
                 funn.append(modul)
     return funn
 
@@ -315,17 +313,15 @@ def test_generator_importerer_bare_stdlib_og_numpy() -> None:
 
 
 def test_sjekken_fanger_ulovlige_importer() -> None:
-    kilde = "\n".join(
-        [
-            "import json",
-            "import numpy as np",
-            "from pathlib import Path",
-            "import prognos",
-            "from prognos.domene import feil",
-            "import backend.src",
-            "from . import noe",
-            "import pandas",
-        ]
+    kilde = (
+        "import json\n"
+        "import numpy as np\n"
+        "from pathlib import Path\n"
+        "import prognos\n"
+        "from prognos.domene import feil\n"
+        "import backend.src\n"
+        "from . import noe\n"
+        "import pandas"
     )
     assert ulovlige_importer(kilde) == [
         "prognos",
@@ -480,6 +476,7 @@ def test_ugyldige_valg_gir_exit_2_uten_filer(
             str(kopi),
             *(a.format(tmp=tmp_path) for a in argumenter),
         ],
+        check=False,
         cwd=tmp_path,
         capture_output=True,
         text=True,

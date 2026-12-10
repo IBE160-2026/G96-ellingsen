@@ -10,8 +10,14 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from prognos.db.modeller import BacktestMetrikk, BacktestPunkt, Datasett, Produkt, Prognose, Salg
-
+from prognos.db.modeller import (
+    BacktestMetrikk,
+    BacktestPunkt,
+    Datasett,
+    Produkt,
+    Prognose,
+    Salg,
+)
 
 # SQLite INTEGER er 64-bit med fortegn, og `id` starter på 1. En id utenfor kan ikke
 # finnes og gir `OverflowError` ved binding, så den svarer `None` uten å spørre databasen.

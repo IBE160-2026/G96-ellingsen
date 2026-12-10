@@ -68,19 +68,17 @@ def test_domene_importerer_ingen_forbudte_moduler() -> None:
 
 
 def test_sjekken_fanger_forbudte_importer() -> None:
-    kilde = "\n".join(
-        [
-            "import fastapi",
-            "import sqlalchemy.orm",
-            "from sqlalchemy.ext.asyncio import AsyncEngine",
-            "from prognos.api.helse import ruter",
-            "from prognos import db",
-            "from ..db import modeller",
-            "import pandas",
-            "from prognos.domene import feil",
-            "import prognos.dbx",
-            "from ... import noe",
-        ]
+    kilde = (
+        "import fastapi\n"
+        "import sqlalchemy.orm\n"
+        "from sqlalchemy.ext.asyncio import AsyncEngine\n"
+        "from prognos.api.helse import ruter\n"
+        "from prognos import db\n"
+        "from ..db import modeller\n"
+        "import pandas\n"
+        "from prognos.domene import feil\n"
+        "import prognos.dbx\n"
+        "from ... import noe"
     )
     assert forbudte_importer(kilde) == [
         "fastapi",
@@ -94,12 +92,10 @@ def test_sjekken_fanger_forbudte_importer() -> None:
 
 
 def test_sjekken_loeser_relative_importer_i_underpakke() -> None:
-    kilde = "\n".join(
-        [
-            "from ..feil import DomeneFeil",
-            "from ...db import modeller",
-            "from ...api import helse",
-        ]
+    kilde = (
+        "from ..feil import DomeneFeil\n"
+        "from ...db import modeller\n"
+        "from ...api import helse"
     )
     assert forbudte_importer(kilde, "prognos.domene.under") == [
         "prognos.db",

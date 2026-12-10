@@ -9,6 +9,7 @@ Testen er merket `treg` og kjøres med `uv run pytest --treg -m treg -s`.
 Den ekte kjøringen brukes, uten gjenbruk av resultatet.
 """
 
+import asyncio
 import subprocess
 import sys
 import time
@@ -38,7 +39,8 @@ async def test_nfr7_200_produkter_36_maaneder_innen_60_s(
     klient: httpx.AsyncClient, tmp_path: Path
 ) -> None:
     fil = tmp_path / "stort.csv"
-    subprocess.run(
+    await asyncio.to_thread(
+        subprocess.run,
         [
             sys.executable,
             str(GENERATOR),

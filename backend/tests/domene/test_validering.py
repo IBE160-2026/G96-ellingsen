@@ -207,8 +207,10 @@ def test_skilletegn_stopper_lesingen() -> None:
     assert _feil(_kodet("produkt_id,maaned;antall\nP-1;2025-13;-1\n")) == [
         (
             "skilletegn",
-            "Fant ikke kolonnene produkt_id, maaned og antall med komma eller semikolon"
-            " som skilletegn",
+            (
+                "Fant ikke kolonnene produkt_id, maaned og antall med komma eller semikolon"
+                " som skilletegn"
+            ),
             (),
         ),
     ]

@@ -257,7 +257,7 @@ async def test_laasen_slippes_etter_godkjent(db_sti: Path) -> None:
 async def test_laasen_slippes_etter_avvist(db_sti: Path) -> None:
     app = lag_app(db_sti, seed_sti=None)
     async with _klient(app) as klient:
-        svar = await _last_opp(klient, "produkt_id,maaned,antall\nP-1,2025-13,3\n".encode())
+        svar = await _last_opp(klient, b"produkt_id,maaned,antall\nP-1,2025-13,3\n")
         assert svar.status_code == 422
         await _neste_gir_201(app, klient, db_sti)
 

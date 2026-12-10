@@ -184,7 +184,7 @@ async def test_datasett_gir_sammendraget_som_er_lagret(
 
 
 async def test_rapport_med_advarsler_er_lik_post_svaret(klient: httpx.AsyncClient) -> None:
-    innhold = "produkt_id;maaned;antall\nÆble;2025-01;4\nÆble;2025-03;5\n".encode("utf-8")
+    innhold = "produkt_id;maaned;antall\nÆble;2025-01;4\nÆble;2025-03;5\n".encode()
     post = await _last_opp(klient, innhold, "hull.csv")
     assert post.status_code == 201
     assert post.json()["rapport"]["advarsler"] != []
@@ -342,7 +342,7 @@ async def test_lagrede_dommer_flagg_og_wape_vises_uendret(
 
 async def test_historikk_stigende_med_utfylte_maaneder(klient: httpx.AsyncClient) -> None:
     # Radene står i synkende rekkefølge i fila.
-    innhold = "produkt_id,maaned,antall\nP-1,2025-03,5\nP-1,2025-01,4\n".encode("utf-8")
+    innhold = b"produkt_id,maaned,antall\nP-1,2025-03,5\nP-1,2025-01,4\n"
     datasett_id = await _last_opp_id(klient, innhold, "hull.csv")
     svar = await klient.get(f"/api/datasets/{datasett_id}/products/P-1")
     assert svar.json()["historikk"] == [

@@ -13,7 +13,11 @@ import pytest
 from statsforecast import StatsForecast
 
 import prognos.konstanter
-from prognos.domene.backtest import backtest_maaneder, etterbehandle_backtest, lag_backtest
+from prognos.domene.backtest import (
+    backtest_maaneder,
+    etterbehandle_backtest,
+    lag_backtest,
+)
 from prognos.domene.feil import KjoringFeil
 from prognos.domene.modeller import lag_prognose
 from prognos.domene.nivaa import klassifiser, kort_historikk

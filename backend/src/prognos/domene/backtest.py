@@ -25,7 +25,13 @@ from prognos.domene.modeller import (
     sjekk_kolonner,
     sjekk_serier,
 )
-from prognos.domene.typer import BacktestNivaa, BacktestPunkt, Produkt, Prognosemodell, Salg
+from prognos.domene.typer import (
+    BacktestNivaa,
+    BacktestPunkt,
+    Produkt,
+    Prognosemodell,
+    Salg,
+)
 from prognos.domene.utfylling import maaned_fra_indeks, maanedsindeks
 
 ANTALL_VINDUER = 6
