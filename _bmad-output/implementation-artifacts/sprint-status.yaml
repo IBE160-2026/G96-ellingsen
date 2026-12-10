@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-17-2026 20:44
-last_updated: 12-09-2026 18:05
+last_updated: 12-10-2026 16:58
 project: G96-ellingsen
 project_key: NOKEY
 tracking_system: file-system
@@ -70,7 +70,7 @@ development_status:
   5-5-svartid-for-et-datasett-paa-karis-stoerrelse: done
   epic-5-retrospective: done
 
-  epic-6: in-progress
+  epic-6: done
   6-1-api-klient-kontrakt-og-dashbordskall-med-designtokens: done
   6-2-topplinje-opplasting-og-valideringsrapport: done
   6-3-rapport-ved-feilet-kjoering-opptatt-tjeneste-tidsavbrudd-og-i: done
@@ -79,7 +79,7 @@ development_status:
   6-6-scenariotabell-backtest-tabell-og-detaljer-per-opprinnelse: done
   6-7-wape-oversikt-for-alle-produkter: done
   6-8-tilgjengelighet-responsiv-layout-og-hele-arbeidsflyten: done
-  epic-6-retrospective: optional
+  epic-6-retrospective: done
 action_items:
   - id: "epic-1-retro-item-1-r1-ingen-innstillinger-uten-bestilling-h"
     epic: 1
@@ -180,3 +180,24 @@ action_items:
     owner: "Mathias"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md"
+  - id: "epic-6-retro-item-15-implementation-notes-og-done-i-speccen-f"
+    epic: 6
+    action: "Implementation Notes og done i speccen foeres foerst etter at kommandoene
+      er kjort; en kjoring som staar igjen skrives som apent punkt"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md"
+  - id: "epic-6-retro-item-16-ved-stor-story-eller-naer-bruksgrensen-l"
+    epic: 6
+    action: "Ved stor story eller naer bruksgrensen: logg etter hvert steg slik at
+      neste okt ikke maa gjette hva som er gjort"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md"
+  - id: "epic-6-retro-item-17-neste-epic-med-skjermer-mockup-sammenlig"
+    epic: 6
+    action: "Neste epic med skjermer: mockup-sammenligning (ramme, overskrifter, farger,
+      bredde) som akseptkriterium i foerste story for skjermdelen"
+    owner: "Mathias"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md"

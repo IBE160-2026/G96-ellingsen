@@ -1238,3 +1238,21 @@ Resten ble avvist med begrunnelse i speccen. Reviewen kjørte mutasjonen «`aria
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-8-tilgjengelighet-responsiv-layout-og-hele-arbeidsflyten.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/944-2026-12-10-16-47-00-story-6-8-tilgjengelighet.md](../.logs/mathias-ellingsen/944-2026-12-10-16-47-00-story-6-8-tilgjengelighet.md)
+
+## 2026-12-10 — Retrospektiv for Epic 6
+
+**Økt:** Kjørte `/bmad-retrospective` (Claude Code) på Epic 6. Jeg ba om en kort retro med fire temaer: notatene i 6.2 som påsto kjøringer som ikke var gjort, avbruddene og bruksgrensen, at frontend nå bare lytter på `127.0.0.1`, og forskjellen fra mockupen som ble rettet i 6.8. Jeg ba også om en kort oppsummering av hele prosjektet som grunnlag for refleksjonsrapporten. KI-en leste speccene, sesjonsloggene, `issues.md` og denne loggen, og kjørte `tsc` og Vitest i PowerShell uten `PYTHONIOENCODING`.
+
+**Hva retroen fant:**
+- **Påstand uten bevis i 6.2:** Implementation Notes sa at e2e-pakken, UJ-4, mutasjonene og backend-testene var kjørt før økten ble avbrutt. De var ikke kjørt. Den nye økten kjørte alt på nytt med samme resultat. Det er samme feiltype som i 5.2.
+- **Avbruddene:** to økter ble avbrutt (6.2 og 6.8, den siste av bruksgrensen). Ingen kode gikk tapt, fordi arbeidstreet og git viste hva som fantes. Men den avbrutte økten i 6.2 ble ikke logget.
+- **127.0.0.1:** frontend lyttet på alle grensesnitt før 6.8. `-H 127.0.0.1` i `dev` og `start` er testet og sett rød uten flagget.
+- **Mockupen:** funksjon og tall stemte etter 6.7, men panelrammer, kolonneoverskrifter, aksentfarge og maksbredde manglet. De ble lagt inn i 6.8 og sammenlignet manuelt av meg.
+
+**Resultat:** Dommen er *accepted*. Alle åtte storyene er `done`, `tsc` er ren og Vitest ga 212/212. Tre prosesstiltak er lagt i sprint-status. Epic 6 er satt til `done`. Retroen avsluttes med en kort oppsummering av hele prosjektet til refleksjonsrapporten.
+
+**Åpne punkter:** De tre tiltakene. Tiltak 2 fra Epic 5 kan settes til `done` når jeg bekrefter det.
+
+**Kilder:**
+- [Retro-dokument](../_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md)
+- Sesjonslogg: [.logs/mathias-ellingsen/943-2026-12-10-16-58-00-retro-epic-6.md](../.logs/mathias-ellingsen/943-2026-12-10-16-58-00-retro-epic-6.md)
