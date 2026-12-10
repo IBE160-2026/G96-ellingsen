@@ -15,6 +15,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { Panel, PanelHode, PanelKropp, VannrettRulling } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ModellBacktest, ProduktDetaljSvar } from "@/lib/api/skjema";
@@ -131,8 +132,8 @@ function Wape({ wape }: { wape: number | null }) {
   );
 }
 
-/** Panelet med `<h2>`, `Skeleton` mens detaljen hentes. */
-function Panel({
+/** Panelet med `<h2>` i overskriftslinjen, `Skeleton` mens detaljen hentes. */
+function Tabellpanel({
   id,
   overskrift,
   omraade,
@@ -146,18 +147,22 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
+    <Panel
       aria-labelledby={id}
       aria-busy={skjelett ? "true" : undefined}
       data-tabell-panel={omraade}
       data-tilstand={skjelett ? "laster" : "klar"}
       className="flex flex-col"
     >
-      <h2 id={id} className="mb-2 min-h-6 text-panel-heading">
-        {overskrift}
-      </h2>
-      {skjelett ? <Skeleton className="h-40 w-full" /> : children}
-    </section>
+      <PanelHode>
+        <h2 id={id} className="min-h-5 text-panel-heading">
+          {overskrift}
+        </h2>
+      </PanelHode>
+      <PanelKropp className="flex flex-col">
+        {skjelett ? <Skeleton className="h-40 w-full" /> : children}
+      </PanelKropp>
+    </Panel>
   );
 }
 
@@ -168,9 +173,9 @@ export function Scenariotabell(inn: DetaljInn) {
   if (inn.produkt_id === null && !inn.laster) return null;
 
   return (
-    <Panel id="scenario-overskrift" overskrift={PANEL_SCENARIOER} omraade="scenario" skjelett={skjelett}>
+    <Tabellpanel id="scenario-overskrift" overskrift={PANEL_SCENARIOER} omraade="scenario" skjelett={skjelett}>
       {vist !== null && <Scenarioinnhold detalj={vist} />}
-    </Panel>
+    </Tabellpanel>
   );
 }
 
@@ -194,50 +199,52 @@ function Scenarioinnhold({ detalj }: { detalj: ProduktDetaljSvar }) {
   }
   return (
     <>
-      <table data-scenariotabell="" aria-describedby={MERKNAD_ID} className={TABELL}>
-        <caption className="sr-only">{scenarioTabellTekst(detalj.produkt_id)}</caption>
-        <thead>
-          <tr className={HODE_RAD}>
-            <th scope="col" className={KOLONNE_VENSTRE}>
-              {MAANED}
-            </th>
-            {(
-              [
-                [PESSIMISTISK, P10],
-                [FORVENTET, P50],
-                [OPTIMISTISK, P90],
-              ] as const
-            ).map(([navn, p]) => (
-              <th key={navn} scope="col" className={KOLONNE}>
-                {navn}
-                <span className="block text-caption font-normal text-muted-foreground">{p}</span>
+      <VannrettRulling navn={scenarioTabellTekst(detalj.produkt_id)}>
+        <table data-scenariotabell="" aria-describedby={MERKNAD_ID} className={TABELL}>
+          <caption className="sr-only">{scenarioTabellTekst(detalj.produkt_id)}</caption>
+          <thead>
+            <tr className={HODE_RAD}>
+              <th scope="col" className={KOLONNE_VENSTRE}>
+                {MAANED}
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {detalj.prognose.map((punkt) => (
-            <tr key={punkt.maaned} className={RAD}>
-              <th scope="row" className={RADHODE}>
-                {formaterMaaned(punkt.maaned)}
-              </th>
-              <td className={TALL}>{formaterAntall(punkt.p10)}</td>
-              <td className={TALL}>{formaterAntall(punkt.p50)}</td>
-              <td className={TALL}>{formaterAntall(punkt.p90)}</td>
+              {(
+                [
+                  [PESSIMISTISK, P10],
+                  [FORVENTET, P50],
+                  [OPTIMISTISK, P90],
+                ] as const
+              ).map(([navn, p]) => (
+                <th key={navn} scope="col" className={KOLONNE}>
+                  {navn}
+                  <span className="block text-caption font-normal text-muted-foreground">{p}</span>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className={SUMRAD}>
-            <th scope="row" className={SUMHODE}>
-              {SUM}
-            </th>
-            <td className={TALL}>{formaterAntall(total.p10)}</td>
-            <td className={TALL}>{formaterAntall(total.p50)}</td>
-            <td className={TALL}>{formaterAntall(total.p90)}</td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {detalj.prognose.map((punkt) => (
+              <tr key={punkt.maaned} className={RAD}>
+                <th scope="row" className={RADHODE}>
+                  {formaterMaaned(punkt.maaned)}
+                </th>
+                <td className={TALL}>{formaterAntall(punkt.p10)}</td>
+                <td className={TALL}>{formaterAntall(punkt.p50)}</td>
+                <td className={TALL}>{formaterAntall(punkt.p90)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className={SUMRAD}>
+              <th scope="row" className={SUMHODE}>
+                {SUM}
+              </th>
+              <td className={TALL}>{formaterAntall(total.p10)}</td>
+              <td className={TALL}>{formaterAntall(total.p50)}</td>
+              <td className={TALL}>{formaterAntall(total.p90)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </VannrettRulling>
       {merknad}
     </>
   );
@@ -254,9 +261,9 @@ export function Backtesttabell({
   if (inn.produkt_id === null && !inn.laster) return null;
 
   return (
-    <Panel id="backtest-overskrift" overskrift={PANEL_BACKTEST} omraade="backtest" skjelett={skjelett}>
+    <Tabellpanel id="backtest-overskrift" overskrift={PANEL_BACKTEST} omraade="backtest" skjelett={skjelett}>
       {vist !== null && <Backtestinnhold detalj={vist} aapen={aapen} onAapen={onAapen} />}
-    </Panel>
+    </Tabellpanel>
   );
 }
 
@@ -280,50 +287,52 @@ function Backtestinnhold({
   const ets = detalj.backtest_nivaa === "begge" ? detalj.backtest.ets : null;
   return (
     <>
-      <table data-backtesttabell="" className={TABELL}>
-        <caption className="sr-only">{backtestTabellTekst(detalj.produkt_id, ets !== null)}</caption>
-        <thead>
-          <tr className={HODE_RAD}>
-            <th scope="col" className={KOLONNE_VENSTRE}>
-              <span className="sr-only">{MAAL}</span>
-            </th>
-            <th scope="col" className={KOLONNE}>
-              {SESONGNAIV_BASELINE}
-            </th>
-            <th scope="col" className={KOLONNE}>
-              {ETS}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className={RAD}>
-            <th scope="row" className={RADHODE}>
-              {WAPE}
-            </th>
-            <td className={TALL}>
-              <Wape wape={baseline.metrikk.wape} />
-            </td>
-            {ets === null ? (
-              // ETS er ikke backtestet: teksten spenner over cellene, og
-              // `<th scope="col">ETS</th>` beholdes (EXPERIENCE.md).
-              <td rowSpan={2} data-ets-ikke-backtestet="" className="px-2 py-1 text-left align-top">
-                {ETS_IKKE_BACKTESTET}
-              </td>
-            ) : (
+      <VannrettRulling navn={backtestTabellTekst(detalj.produkt_id, ets !== null)}>
+        <table data-backtesttabell="" className={TABELL}>
+          <caption className="sr-only">{backtestTabellTekst(detalj.produkt_id, ets !== null)}</caption>
+          <thead>
+            <tr className={HODE_RAD}>
+              <th scope="col" className={KOLONNE_VENSTRE}>
+                <span className="sr-only">{MAAL}</span>
+              </th>
+              <th scope="col" className={KOLONNE}>
+                {SESONGNAIV_BASELINE}
+              </th>
+              <th scope="col" className={KOLONNE}>
+                {ETS}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className={RAD}>
+              <th scope="row" className={RADHODE}>
+                {WAPE}
+              </th>
               <td className={TALL}>
-                <Wape wape={ets.metrikk.wape} />
+                <Wape wape={baseline.metrikk.wape} />
               </td>
-            )}
-          </tr>
-          <tr className={RAD}>
-            <th scope="row" className={RADHODE}>
-              {INTERVALLDEKNING}
-            </th>
-            <td className={TALL}>{formaterDekning(baseline.metrikk.dekning)}</td>
-            {ets !== null && <td className={TALL}>{formaterDekning(ets.metrikk.dekning)}</td>}
-          </tr>
-        </tbody>
-      </table>
+              {ets === null ? (
+                // ETS er ikke backtestet: teksten spenner over cellene, og
+                // `<th scope="col">ETS</th>` beholdes (EXPERIENCE.md).
+                <td rowSpan={2} data-ets-ikke-backtestet="" className="px-2 py-1 text-left align-top">
+                  {ETS_IKKE_BACKTESTET}
+                </td>
+              ) : (
+                <td className={TALL}>
+                  <Wape wape={ets.metrikk.wape} />
+                </td>
+              )}
+            </tr>
+            <tr className={RAD}>
+              <th scope="row" className={RADHODE}>
+                {INTERVALLDEKNING}
+              </th>
+              <td className={TALL}>{formaterDekning(baseline.metrikk.dekning)}</td>
+              {ets !== null && <td className={TALL}>{formaterDekning(ets.metrikk.dekning)}</td>}
+            </tr>
+          </tbody>
+        </table>
+      </VannrettRulling>
       {ets !== null && detalj.dommer !== null && (
         <p data-dommer="" className="mt-3 text-table font-semibold">
           {dommerTekst(detalj.dommer)}
@@ -334,7 +343,7 @@ function Backtestinnhold({
         aria-expanded={aapen}
         aria-controls={DETALJER_ID}
         onClick={() => onAapen(!aapen)}
-        className="mt-2 min-h-8 gap-1 self-start px-0 text-table"
+        className="mt-2.5 h-auto min-h-6 gap-1 self-start px-0 text-table"
       >
         {/* Pilikonet fra mockupen: ned når lukket, opp når åpen. */}
         {aapen ? (
@@ -361,12 +370,20 @@ export function Detaljtabell({ aapen, ...inn }: DetaljInn & { aapen: boolean }) 
       aria-busy={aapen && skjelett ? "true" : undefined}
       data-detaljer={aapen ? (skjelett ? "laster" : "aapen") : "lukket"}
     >
-      {aapen &&
-        (vist === null || baseline === null ? (
-          <Skeleton className="h-48 w-full" />
-        ) : (
-          <Detaljinnhold detalj={vist} baseline={baseline} />
-        ))}
+      {/* Et panel uten overskriftslinje: tabellens synlige `<caption>` er overskriften. */}
+      {aapen && (
+        <Panel som="div">
+          <PanelKropp>
+            {vist === null || baseline === null ? (
+              <Skeleton className="h-48 w-full" />
+            ) : (
+              <VannrettRulling navn={detaljTabellTekst(vist.produkt_id)}>
+                <Detaljinnhold detalj={vist} baseline={baseline} />
+              </VannrettRulling>
+            )}
+          </PanelKropp>
+        </Panel>
+      )}
     </div>
   );
 }

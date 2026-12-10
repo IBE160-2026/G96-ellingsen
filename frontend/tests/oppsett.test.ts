@@ -102,3 +102,9 @@ describe("frontend-oppsett", () => {
     expect(readFileSync(join(rot, fil), "utf8")).not.toContain("process.env");
   });
 });
+
+describe("vertsadressen (Story 6.8)", () => {
+  it.each(["dev", "start"])("`%s` i package.json lytter bare på 127.0.0.1", (skript) => {
+    expect(pakke.scripts[skript]).toMatch(/(^|\s)-H 127\.0\.0\.1(\s|$)/);
+  });
+});

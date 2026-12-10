@@ -20,6 +20,10 @@
 //
 // Story 6.7: WAPE-linjen viser `sammendrag` for datasettet som vises, og har
 // *Datasett byttes* på samme betingelse som rapporten.
+//
+// Story 6.8: hopplenken står først i app-roten, og app-roten har maksbredden
+// 1280 px fra mockupen, midt i vinduet. Under 1024 px ligger panelene i én
+// kolonne i DOM-rekkefølgen (UX-DR29).
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -50,6 +54,7 @@ import {
   AVVIST_OVERSKRIFT,
   DASHBORD_OVERSKRIFT,
   FIL_FOR_STOR,
+  HOPP_TIL_PRODUKTLISTEN,
   INGEN_KONTAKT,
   KJORING_FEILET_OVERSKRIFT,
   TIDSAVBRUDD,
@@ -401,7 +406,19 @@ export function Dashbord() {
 
   return (
     <>
-      <div data-app-rot="" inert={kjoerer} className="flex min-h-full flex-1 flex-col">
+      <div
+        data-app-rot=""
+        inert={kjoerer}
+        className="relative mx-auto flex min-h-full w-full max-w-[1280px] flex-1 flex-col"
+      >
+        {/* Hopplenken (UX-DR23): skjult til den får fokus, da `button-primary`
+            øverst til venstre. Målet er produktlisten med `tabindex="-1"`. */}
+        <a
+          href="#produktliste"
+          className="absolute top-2 left-2 z-10 rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground no-underline not-focus:sr-only"
+        >
+          {HOPP_TIL_PRODUKTLISTEN}
+        </a>
         <Topplinje
           datasett={datasett}
           valgtId={visesId}
@@ -412,8 +429,11 @@ export function Dashbord() {
         <main className="flex flex-1 flex-col gap-panel-gap p-panel-padding">
           <h1 className="sr-only">{DASHBORD_OVERSKRIFT}</h1>
           <div data-omraade="rapport">{rapport()}</div>
-          <div className="grid gap-panel-gap lg:grid-cols-[var(--spacing-sidebar-width-compact)_1fr] xl:grid-cols-[var(--spacing-sidebar-width)_1fr]">
-            <div data-omraade="produktliste">
+          <div className="grid grid-cols-1 gap-panel-gap lg:grid-cols-[var(--spacing-sidebar-width-compact)_1fr] xl:grid-cols-[var(--spacing-sidebar-width)_1fr]">
+            {/* Fra 1024 px bestemmer høyre kolonne radens høyde (`contain: size`),
+                så listen scroller for seg selv i stedet for å gjøre siden
+                høyere (beslutningsloggen 2026-12-09). */}
+            <div data-omraade="produktliste" className="min-w-0 lg:min-h-60 lg:[contain:size]">
               <Produktliste
                 // Nytt datasett: søket og telleren starter på nytt, så første
                 // rad, som blir valgt, også er synlig.
@@ -425,10 +445,10 @@ export function Dashbord() {
               />
             </div>
             <div className="flex min-w-0 flex-col gap-panel-gap">
-              <div data-omraade="graf">
+              <div data-omraade="graf" className="min-w-0">
                 <Graf {...produktDetalj} onProevIgjen={() => void produkt.refetch()} />
               </div>
-              <div className="grid gap-panel-gap lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-panel-gap lg:grid-cols-2">
                 <div data-omraade="scenario" className="min-w-0">
                   <Scenariotabell {...produktDetalj} />
                 </div>
@@ -436,7 +456,8 @@ export function Dashbord() {
                   <Backtesttabell {...produktDetalj} aapen={detaljerAapen} onAapen={endreDetaljer} />
                 </div>
               </div>
-              <div data-omraade="detaljer" className="min-w-0">
+              {/* Lukket: ingen luft under tabellene. `id`-en knappen peker til, finnes fortsatt. */}
+              <div data-omraade="detaljer" className={detaljerAapen ? "min-w-0" : "hidden"}>
                 <Detaljtabell {...produktDetalj} aapen={detaljerAapen} />
               </div>
             </div>

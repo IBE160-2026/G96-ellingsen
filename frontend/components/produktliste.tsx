@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { Panel, PanelHode } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,9 +26,11 @@ import {
   INGEN_BACKTEST,
   PANEL_PRODUKTER,
   PRODUKTER_LISTE,
+  PRODUKT_KOLONNE,
   SOEK_ETIKETT,
   TOEM_SOEK,
   UDEFINERT,
+  WAPE,
   ingenTreff,
   produktNavn,
   viserAv,
@@ -167,7 +170,7 @@ export function Produktliste({
   function innhold() {
     if (laster) {
       return (
-        <div aria-busy="true" data-produktliste="laster" className="flex flex-col gap-2 py-2">
+        <div aria-busy="true" data-produktliste="laster" className="flex flex-col gap-2 px-4 py-2">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
@@ -177,7 +180,7 @@ export function Produktliste({
     if (produkter === null) return null;
     if (treff.length === 0) {
       return (
-        <div className="py-2 text-table">
+        <div className="px-4 py-2 text-table">
           <p>{ingenTreff(sok)}</p>
           <Button variant="link" className="min-h-8 px-0 text-table" onClick={toemSok}>
             {TOEM_SOEK}
@@ -186,81 +189,103 @@ export function Produktliste({
       );
     }
     return (
-      <div
-        role="listbox"
-        aria-label={PRODUKTER_LISTE}
-        data-produktliste="klar"
-        onKeyDown={listeTast}
-        className="min-h-0 flex-1 overflow-y-auto"
-      >
-        {treff.map((produkt) => {
-          const erValgt = produkt.produkt_id === valgt;
-          const flagg = flaggene(produkt);
-          const wape =
-            produkt.liste_wape === null ? udefinertTekst(produkt) : formaterWape(produkt.liste_wape);
-          return (
-            <div
-              key={produkt.produkt_id}
-              ref={(el) => {
-                if (el) rader.current.set(produkt.produkt_id, el);
-                else rader.current.delete(produkt.produkt_id);
-              }}
-              role="option"
-              aria-selected={erValgt}
-              aria-label={produktNavn(produkt.produkt_id, wape, flagg)}
-              data-produkt-id={produkt.produkt_id}
-              tabIndex={produkt.produkt_id === tabstopp ? 0 : -1}
-              onClick={() => onVelg(produkt.produkt_id, null)}
-              className={
-                "flex min-h-9 cursor-pointer flex-col gap-1 border-l-[3px] px-2 py-1.5 " +
-                (erValgt
-                  ? "border-primary bg-primary-subtle"
-                  : "border-transparent hover:bg-surface-subtle")
-              }
-            >
-              <div className="flex items-baseline justify-between gap-2 text-table">
-                <span className="min-w-0 break-all">{produkt.produkt_id}</span>
-                <span data-wape="" className="shrink-0 text-right tabular-nums">
-                  {produkt.liste_wape === null ? (
-                    <>
-                      <span aria-hidden="true">{UDEFINERT_TEGN}</span>
-                      <span className="sr-only">{udefinertTekst(produkt)}</span>
-                    </>
-                  ) : (
-                    formaterWape(produkt.liste_wape)
-                  )}
-                </span>
-              </div>
-              {flagg.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {produkt.flagg_kort_historikk && (
-                    <Flagg
-                      ikon={<Clock aria-hidden="true" className="size-3" />}
-                      tekst={FLAGG_KORT_HISTORIKK}
-                    />
-                  )}
-                  {produkt.flagg_ets_taper && (
-                    <Flagg
-                      ikon={<ArrowDown aria-hidden="true" className="size-3" />}
-                      tekst={FLAGG_ETS_TAPER}
-                    />
-                  )}
+      <>
+        {/* Kolonneoverskriftene fra mockupen (`.plist-head`). Radene har egne navn. */}
+        <div
+          aria-hidden="true"
+          data-kolonner=""
+          className="flex justify-between border-b border-border bg-surface-subtle px-4 py-1.5 text-caption font-medium text-muted-foreground"
+        >
+          <span>{PRODUKT_KOLONNE}</span>
+          <span>{WAPE}</span>
+        </div>
+        <div
+          role="listbox"
+          aria-label={PRODUKTER_LISTE}
+          data-produktliste="klar"
+          onKeyDown={listeTast}
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          {treff.map((produkt) => {
+            const erValgt = produkt.produkt_id === valgt;
+            const flagg = flaggene(produkt);
+            const wape =
+              produkt.liste_wape === null ? udefinertTekst(produkt) : formaterWape(produkt.liste_wape);
+            return (
+              <div
+                key={produkt.produkt_id}
+                ref={(el) => {
+                  if (el) rader.current.set(produkt.produkt_id, el);
+                  else rader.current.delete(produkt.produkt_id);
+                }}
+                role="option"
+                aria-selected={erValgt}
+                aria-label={produktNavn(produkt.produkt_id, wape, flagg)}
+                data-produkt-id={produkt.produkt_id}
+                tabIndex={produkt.produkt_id === tabstopp ? 0 : -1}
+                onClick={() => onVelg(produkt.produkt_id, null)}
+                className={
+                  "flex min-h-9 cursor-pointer flex-col gap-1 border-b border-l-[3px] border-b-gridline py-[7px] pr-4 pl-[13px] " +
+                  (erValgt
+                    ? "border-l-primary bg-primary-subtle"
+                    : "border-l-transparent hover:bg-surface-subtle")
+                }
+              >
+                <div className="flex items-baseline justify-between gap-2 text-table">
+                  <span className={"min-w-0 break-all" + (erValgt ? " font-semibold" : "")}>
+                    {produkt.produkt_id}
+                  </span>
+                  <span data-wape="" className="shrink-0 text-right tabular-nums">
+                    {produkt.liste_wape === null ? (
+                      <>
+                        <span aria-hidden="true">{UDEFINERT_TEGN}</span>
+                        <span className="sr-only">{udefinertTekst(produkt)}</span>
+                      </>
+                    ) : (
+                      formaterWape(produkt.liste_wape)
+                    )}
+                  </span>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                {flagg.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {produkt.flagg_kort_historikk && (
+                      <Flagg
+                        ikon={<Clock aria-hidden="true" className="size-3" />}
+                        tekst={FLAGG_KORT_HISTORIKK}
+                      />
+                    )}
+                    {produkt.flagg_ets_taper && (
+                      <Flagg
+                        ikon={<ArrowDown aria-hidden="true" className="size-3" />}
+                        tekst={FLAGG_ETS_TAPER}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </>
     );
   }
 
   return (
-    <nav
+    // Målet for hopplenken (UX-DR23). Under 1024 px er listen ikke sticky og
+    // høyst max(50vh, 240px). Fra 1024 px er den sticky og aldri høyere enn
+    // vinduet over WAPE-linjen eller sin egen rad i rutenettet
+    // (beslutningsloggen 2026-12-09).
+    <Panel
+      som="nav"
+      id="produktliste"
+      tabIndex={-1}
       aria-label={PANEL_PRODUKTER}
-      className="flex flex-col gap-2 lg:sticky lg:top-0 lg:max-h-[calc(100vh_-_var(--wape-hoeyde,0px))]"
+      className="flex max-h-[max(50vh,240px)] flex-col lg:sticky lg:top-0 lg:max-h-[min(100%,calc(100vh_-_var(--wape-hoeyde,0px)))]"
     >
-      <h2 className="text-panel-heading">{PANEL_PRODUKTER}</h2>
-      <div className="flex flex-col gap-1">
+      <PanelHode>
+        <h2 className="text-panel-heading">{PANEL_PRODUKTER}</h2>
+      </PanelHode>
+      <div className="flex flex-col gap-1 border-b border-gridline px-4 pt-3 pb-2">
         <label htmlFor="produktsoek" className="text-label">
           {SOEK_ETIKETT}
         </label>
@@ -279,6 +304,6 @@ export function Produktliste({
         </p>
       </div>
       {innhold()}
-    </nav>
+    </Panel>
   );
 }

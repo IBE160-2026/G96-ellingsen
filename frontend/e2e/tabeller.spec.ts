@@ -471,7 +471,11 @@ test("detaljer per opprinnelse: knappen, synlig caption, kolonnene, radene og su
     graf(page).boundingBox(),
   ]);
   expect(detaljBoks!.y).toBeGreaterThanOrEqual(Math.max(scenarioBoks!.y + scenarioBoks!.height, backtestBoks!.y + backtestBoks!.height));
-  expect(detaljBoks!.width).toBeCloseTo(grafBoks!.width, 0);
+  // Story 6.8: detaljene er et panel med ramme og 16 px luft, som grafen. Panelet
+  // har grafens bredde, og tabellen fyller kroppen.
+  const panelBoks = (await detaljer(page).boundingBox())!;
+  expect(panelBoks.width).toBeCloseTo(grafBoks!.width, 0);
+  expect(detaljBoks!.width).toBeCloseTo(grafBoks!.width - 2 * 16 - 2 * 1, 0);
 
   // Den synlige overskriften, uten egen `<h2>`.
   const caption = tabell.locator("caption");

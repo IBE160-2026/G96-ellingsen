@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { Panel, PanelHode, PanelKropp, VannrettRulling } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -247,7 +248,7 @@ function Diagram({ detalj }: { detalj: ProduktDetaljSvar }) {
       role="img"
       aria-label={ariaLabel(detalj)}
       data-graf=""
-      className={`relative w-full ${HOEYDE}`}
+      className={`relative w-full min-w-[480px] ${HOEYDE}`}
       onMouseMove={pekerFlyttet}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -370,7 +371,7 @@ function Historikktabell({
   return (
     <Collapsible open={aapen} onOpenChange={onAapen}>
       <CollapsibleTrigger asChild>
-        <Button variant="link" className="mt-2 min-h-8 gap-1 px-0 text-table">
+        <Button variant="link" className="mt-2.5 h-auto min-h-6 gap-1 px-0 text-table">
           {/* Pilikonet fra mockupen: ned når lukket, opp når åpen. */}
           {aapen ? (
             <ChevronUp aria-hidden="true" className="size-3.5" />
@@ -381,32 +382,34 @@ function Historikktabell({
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <table data-historikktabell="" className="w-full border-collapse text-table tabular-nums">
-          <caption className="sr-only">{historikkTabellTekst(detalj.produkt_id)}</caption>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle">
-              <th scope="col" className="px-2 py-1 text-left font-semibold">
-                {MAANED}
-              </th>
-              <th scope="col" className="px-2 py-1 text-right font-semibold">
-                {FAKTISK}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rader.map((rad) => (
-              <tr key={rad.maaned} className="border-b border-gridline last:border-b-0">
-                <th scope="row" className="px-2 py-1 text-left font-normal">
-                  {formaterMaaned(rad.maaned)}
+        <VannrettRulling navn={historikkTabellTekst(detalj.produkt_id)}>
+          <table data-historikktabell="" className="w-full border-collapse text-table tabular-nums">
+            <caption className="sr-only">{historikkTabellTekst(detalj.produkt_id)}</caption>
+            <thead>
+              <tr className="border-b border-border bg-surface-subtle">
+                <th scope="col" className="px-2 py-1 text-left font-semibold">
+                  {MAANED}
                 </th>
-                <td className="px-2 py-1 text-right">
-                  {formaterAntall(rad.antall)}
-                  {rad.utfylt && ` ${FYLT_INN}`}
-                </td>
+                <th scope="col" className="px-2 py-1 text-right font-semibold">
+                  {FAKTISK}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rader.map((rad) => (
+                <tr key={rad.maaned} className="border-b border-gridline last:border-b-0">
+                  <th scope="row" className="px-2 py-1 text-left font-normal">
+                    {formaterMaaned(rad.maaned)}
+                  </th>
+                  <td className="px-2 py-1 text-right">
+                    {formaterAntall(rad.antall)}
+                    {rad.utfylt && ` ${FYLT_INN}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </VannrettRulling>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -465,13 +468,14 @@ export function Graf({
   const tilstand = feilet ? "feil" : skjelett ? "laster" : "klar";
 
   return (
-    <section
+    <Panel
       aria-labelledby={visesId === null ? undefined : "graf-overskrift"}
       aria-busy={skjelett ? "true" : undefined}
       data-graf-panel={tilstand}
       className="flex flex-col"
     >
-      <div className="mb-2 flex min-h-6 flex-col">
+      {/* Overskriften og underteksten står i overskriftslinjen, som i mockupen. */}
+      <PanelHode className="flex min-h-[37px] flex-col justify-center">
         {visesId === null ? (
           // *Datasett byttes*: produktet er ikke kjent ennå.
           <Skeleton className="h-5 w-48" />
@@ -485,26 +489,32 @@ export function Graf({
             {undertekst}
           </p>
         )}
-      </div>
-      {feilet && produkt_id !== null ? (
-        <div
-          data-graf-feil=""
-          className={`flex w-full flex-col items-center justify-center gap-1 text-table text-muted-foreground ${HOEYDE}`}
-        >
-          <p>{kunneIkkeHente(produkt_id)}</p>
-          <Button variant="link" className="min-h-8 px-0 text-table" onClick={proevIgjen}>
-            {PROEV_IGJEN}
-          </Button>
-        </div>
-      ) : vist === null ? (
-        <Skeleton className={`w-full ${HOEYDE}`} />
-      ) : (
-        <>
-          <Diagram detalj={vist} />
-          <Forklaring medPrognose={vist.prognose.length > 0} />
-          <Historikktabell detalj={vist} aapen={historikkAapen} onAapen={endreHistorikk} />
-        </>
-      )}
-    </section>
+      </PanelHode>
+      <PanelKropp className="flex flex-col">
+        {feilet && produkt_id !== null ? (
+          <div
+            data-graf-feil=""
+            className={`flex w-full flex-col items-center justify-center gap-1 text-table text-muted-foreground ${HOEYDE}`}
+          >
+            <p>{kunneIkkeHente(produkt_id)}</p>
+            <Button variant="link" className="min-h-8 px-0 text-table" onClick={proevIgjen}>
+              {PROEV_IGJEN}
+            </Button>
+          </div>
+        ) : vist === null ? (
+          <Skeleton className={`w-full ${HOEYDE}`} />
+        ) : (
+          <>
+            {/* Under 1024 px kan grafen bli smalere enn 480 px. Da scroller den
+                vannrett i en region med navn (UX-DR29). */}
+            <VannrettRulling navn={prognoseOverskrift(vist.produkt_id)}>
+              <Diagram detalj={vist} />
+            </VannrettRulling>
+            <Forklaring medPrognose={vist.prognose.length > 0} />
+            <Historikktabell detalj={vist} aapen={historikkAapen} onAapen={endreHistorikk} />
+          </>
+        )}
+      </PanelKropp>
+    </Panel>
   );
 }

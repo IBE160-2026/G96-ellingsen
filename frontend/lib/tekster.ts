@@ -110,6 +110,8 @@ export const TOEM_SOEK = "Tøm søk";
 export const SOEK_ETIKETT = "Søk produkt-ID";
 /** `aria-label` på `listbox`. */
 export const PRODUKTER_LISTE = "Produkter, svakeste først";
+/** Kolonneoverskriften over produkt-ID-ene i listen (mockupen, `.plist-head`). */
+export const PRODUKT_KOLONNE = "Produkt";
 export const FLAGG_KORT_HISTORIKK = "kort historikk";
 export const FLAGG_ETS_TAPER = "ETS taper";
 

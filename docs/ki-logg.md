@@ -1211,3 +1211,29 @@ Resten ble avvist med begrunnelse i speccen. Reviewen kjørte mutasjonen «`aria
 **Kilder:**
 - [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-7-wape-oversikt-for-alle-produkter.md)
 - Sesjonslogg: [.logs/mathias-ellingsen/946-2026-12-09-17-46-04-story-6-7-wape-oversikt.md](../.logs/mathias-ellingsen/946-2026-12-09-17-46-04-story-6-7-wape-oversikt.md)
+
+## 2026-12-10 — Story 6.8: Tilgjengelighet, responsiv layout og hele arbeidsflyten
+
+**Økt:** Kjørte `/bmad-build` (Claude Code) på Story 6.8 fra speccen. Forrige økt var avbrutt av bruksgrensen midt i implementeringen, så jeg fortsatte fra `git status` og `git diff`. Tre uavhengige reviewere gikk gjennom diffen: Blind Hunter, Edge Case Hunter og Verification Gap. Etterpå sammenlignet jeg utseendet ved 1280 × 720 med `key-dashbord.html` og kjørte UJ-1 uten nett med en kopi av `syntetisk.csv`. Begge kontrollene var i orden.
+
+**Hva som ble laget:**
+- **Hopplenke og maksbredde:** «Hopp til produktlisten» er første element i app-roten, skjult til den får fokus. App-roten har maksbredde 1280 px og står midt i vinduet.
+- **Felles panel (`panel.tsx`):** ramme, grå overskriftslinje og 16 px luft som i mockupen, brukt av produktlisten, grafen, Scenarioer, Backtest og detaljene. Produktlisten har kolonneoverskriftene «Produkt» og «WAPE».
+- **Reflow under 1024 px:** én kolonne, og topplinjen bryter linjen. Graf og tabeller ligger i en vannrett scrollbar wrapper som bare er fokuserbar region med navn når innholdet faktisk er bredere (målt med `ResizeObserver`), så de ikke er tabstopp ved 1280 px.
+- **Vertsadressen:** frontend lytter bare på `127.0.0.1` (`-H` i `dev` og `start`), som backend.
+- **Tester:** `e2e/arbeidsflyt.spec.ts` (UJ-1–UJ-4) og `e2e/tilgjengelighet.spec.ts`, pluss en Vitest-test av `-H` i begge skriptene.
+- **README:** delen «Slik ble KI brukt og kvalitetssikret» med lenker og sporbarhetstabellen F1–F14 mot tester som finnes.
+
+**Review:** Reviewen kjørte de åtte R2-mutasjonene fra speccen, og alle ga rød test. Første forsøk på mutasjonen for kolonneoverskriftene ga grønt fordi jeg bare omdøpte et attributt. Den måtte gjøres på nytt ved å fjerne teksten. Tre funn ble rettet: `cn`-konfigurasjonen manglet begrunnelse i beslutningsloggen (R1), avrundingen i målingen av vannrett scroll fikk toleranse på 1 px, og `npm start` manglet test. Resten ble avvist med begrunnelse i speccen.
+
+**Beslutninger:**
+- Felles panel, vannrette regioner med minstebredde 480 px på grafen, maksbredde 1280 px og frontend på `127.0.0.1` er ført i beslutningsloggen.
+- Listehøyden bestemmes av høyre kolonne fra 1024 px, og detaljområdet er `hidden` når det er lukket. Uten det ble 1280 × 1080 høyere enn vinduet.
+- `cn` kjenner typografirollene som skriftstørrelser. Uten det fjernet `text-table` aksentfargen fra lenkeknappene. Mathias godtok endringen i `ui/`-filene fordi den er nødvendig.
+
+**Resultat:** I PowerShell uten `PYTHONIOENCODING`: `tsc` uten feil, `npm test` 212/212 og `npx playwright test` 122/122. `uv run pytest` ga 477 grønne og 1 hoppet over, på 166 s. Story 6.8 er `done` i `sprint-status.yaml`.
+
+**Åpne punkter:** Ingen.
+
+**Kilder:**
+- [Spesifikasjon](../_bmad-output/implementation-artifacts/spec-6-8-tilgjengelighet-responsiv-layout-og-hele-arbeidsflyten.md)

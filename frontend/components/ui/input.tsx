@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 // shadcn `input`. Tilpasset som de andre komponentene (Story 6.1): bare lys
 // modus, og fokus bruker den globale fokusringen i globals.css.

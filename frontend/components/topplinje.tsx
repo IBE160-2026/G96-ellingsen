@@ -1,7 +1,8 @@
 "use client";
 
 // Topplinjen (UX-DR7–UX-DR9): ordmerke, datasettvelger og **Last opp CSV** med
-// kolonnekravet under. Den er ikke festet.
+// kolonnekravet under. Den er ikke festet. Under 1024 px bryter den linjen, og
+// velgeren har ingen minstebredde, så siden ikke scroller vannrett (UX-DR29).
 import { useRef, type ChangeEvent, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -40,10 +41,10 @@ export function Topplinje({
   }
 
   return (
-    <header className="flex min-h-topbar-height items-center justify-between gap-4 border-b border-border bg-background px-panel-padding py-1.5">
-      <div className="flex items-center gap-6">
+    <header className="flex min-h-topbar-height flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-panel-padding py-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
         <span className="text-title">{ORDMERKE}</span>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <label htmlFor="datasettvelger" className="text-label">
             {DATASETT_ETIKETT}
           </label>
@@ -51,7 +52,7 @@ export function Topplinje({
             value={valgtId === null ? "" : String(valgtId)}
             onValueChange={(verdi) => onVelg(Number(verdi))}
           >
-            <SelectTrigger id="datasettvelger" className="min-w-80 bg-background">
+            <SelectTrigger id="datasettvelger" className="max-w-full min-w-0 bg-background lg:min-w-80">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

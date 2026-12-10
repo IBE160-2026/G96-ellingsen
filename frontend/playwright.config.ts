@@ -15,7 +15,8 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    // Frontend lytter bare på 127.0.0.1 (`-H` i package.json, beslutningsloggen 2026-12-09).
+    baseURL: "http://127.0.0.1:3000",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
@@ -28,7 +29,7 @@ export default defineConfig({
     },
     {
       command: "npm run dev -- --port 3000",
-      url: "http://localhost:3000",
+      url: "http://127.0.0.1:3000",
       reuseExistingServer: false,
       timeout: 120_000,
     },
