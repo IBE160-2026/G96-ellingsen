@@ -17,8 +17,12 @@ Gå gjennom repoet mot de sju kriteriene i `Sensorveiledning-del-1.pdf` og rette
 - Død kode: ingen utkommentert kode, ingen TODO/FIXME og ingen løse testfiler. `vulture` ga 13 treff i `src/`, de fleste falske (FastAPI-ruter og Pydantic-felt).
 - Testsuitene, kjørt i PowerShell uten `PYTHONIOENCODING`: pytest 477 bestått og 1 hoppet over (svartidstesten uten `--treg`), 175 s. `ruff check` uten funn. Vitest 212 bestått i 9 filer. Playwright 122 bestått, 2,6 min. Working tree var rent etterpå.
 
+### Oppfølging samme dag
+- README: rader for sesjonsloggene og UX-mappa i «Les dette først», sesjonsloggene som første punkt under «Dokumentasjon», og målgruppen i første avsnitt etter briefen.
+- `vulture`-treffene er sjekket for hånd: `_utc` er en `field_serializer`, og feltene i `domene/typer.py` settes i pipelinen og leses av API-et, frontend eller F6-testene. Ingen død kode.
+- `test.skip` i `tilgjengelighet.spec.ts:592` er betinget (ingen IPv4-adresse utenom loopback) og har begrunnelse.
+- Ingen engelsk brukertekst i frontend: teksten står i `lib/tekster.ts` på norsk.
+- Innførsel i `docs/ki-logg.md`. Ingen kode ble endret, så testene ble ikke kjørt på nytt.
+
 ### Åpne punkter
-- `vulture`-treffene `_utc` i `api/skjema.py` og feltene `antall_produkter`, `antall_kort_historikk`, `pessimistisk`, `optimistisk` og `n` i `domene/typer.py` er ikke sjekket for hånd.
-- `test.skip` i `frontend/e2e/tilgjengelighet.spec.ts:592` er ikke lest for å se hvorfor den hopper over.
-- Språksjekk av frontend-filene (`app/`, `components/ui/`) mot norskregelen er ikke gjort.
-- `docs/ki-logg.md` har ikke fått en innførsel for denne økten, siden ingen story er satt til `done`.
+- Ingen. De tre punktene fra første økt er løst og lukket i `issues.md`.
