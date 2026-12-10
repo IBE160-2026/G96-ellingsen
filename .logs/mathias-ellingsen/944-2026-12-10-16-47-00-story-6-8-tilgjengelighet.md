@@ -17,8 +17,8 @@ Fullføre Story 6.8 med `/bmad-build` etter at forrige økt ble avbrutt av bruks
 - Toleranse på 1 px i `VannrettRulling`. Vitest-test av `-H 127.0.0.1` i `dev` og `start` (`frontend/tests/oppsett.test.ts`), sett rød uten `-H`.
 - De åtte R2-mutasjonene ga alle rød test. Første forsøk på `.plist-head` ga grønt, fordi bare et attributt var omdøpt. Det ble gjort på nytt.
 - Verifisert: `tsc` ren, `npm test` 212/212, `npx playwright test` 122/122, `uv run pytest` 477 grønne og 1 hoppet over (166 s).
-- Manuelle kontroller, utført av Mathias 2026-12-10: utseendet ved 1280 × 720 mot `key-dashbord.html` er i orden. UJ-1 uten nett med en kopi av `syntetisk.csv` er i orden.
+- Manuelle kontroller, utført av Mathias 2026-12-10: utseendet ved 1280 × 720 mot `key-dashbord.html` er i orden. UJ-1 uten nett med en kopi av `syntetisk.csv` er i orden, gjort på maskinen fra README (AMD Ryzen 5 8400F, 16 GB minne, Windows 11 Home 10.0.26300).
 - Story 6.8 er `done`, innførsel i `docs/ki-logg.md`. Koden ligger i `20508f2`.
 
 ### Åpne punkter
-- Maskinen for UJ-1 uten nett er ikke oppgitt. Kravet i speccen er dato og maskin.
+- Ingen. Maskinen for UJ-1 uten nett ble oppgitt 2026-12-10 og er ført i Resultat.
