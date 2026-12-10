@@ -142,6 +142,17 @@ Ende-til-ende-tester (Playwright), fra `frontend/`. Stopp backend og frontend f�
 npx playwright test
 ```
 
+Siste kjøring av alle suitene, 2026-12-10, i PowerShell på maskinen over:
+
+| Suite | Resultat |
+|-------|----------|
+| pytest (`uv run pytest`) | 477 bestått, 1 hoppet over, 175 s |
+| `uv run ruff check .` | Ingen funn |
+| Vitest (`npm test`) | 212 bestått i 9 filer, 13 s |
+| Playwright (`npx playwright test`) | 122 bestått, 2,6 min |
+
+Den ene hoppede pytest-testen er den trege svartidstesten (NFR-7), som bare kjøres med `--treg`.
+
 ### Kodekontroll
 
 Backend lintes med [ruff](https://docs.astral.sh/ruff/) med standardreglene i den låste versjonen. Den ligger i dev-avhengighetene, så `uv sync --frozen` installerer den. Fra `backend/`:
