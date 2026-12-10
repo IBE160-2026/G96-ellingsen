@@ -2,7 +2,7 @@
 
 ![Dashbordet i PROGNOS med produktliste, prognosegraf med P10–P90-spenn, scenariotabell og backtest](docs/bilder/dashbord.png)
 
-PROGNOS lager månedlige salgsprognoser for etterspørselsplanleggere i små og mellomstore produksjonsbedrifter. Brukeren laster opp salgshistorikk som CSV. Appen gir en prognose for seks måneder per produkt, med P10, P50 og P90 og tre scenarioer. En backtest viser om prognosen slår en enkel baseline (sesongnaiv). Alt kjører lokalt: **appen trenger ingen API-nøkler, ingen `.env`-fil og ingen betalte tjenester.**
+PROGNOS lager månedlige prognoser for etterspørselsplanleggere i små og mellomstore produksjonsbedrifter. Brukeren laster opp salgshistorikk som CSV. Appen gir en prognose for seks måneder per produkt, med P10, P50 og P90 og tre scenarioer. En backtest viser om prognosen slår en enkel baseline (sesongnaiv). Alt kjører lokalt: **appen trenger ingen API-nøkler, ingen `.env`-fil og ingen betalte tjenester.**
 
 Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026. Gruppe G96. Repoet inneholder appen og dokumentasjonen av hvordan den ble utviklet, testet og kvalitetssikret med KI.
 
