@@ -1,12 +1,60 @@
-# G96 — Agent47
+# PROGNOS
 
-Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026 (15 studiepoeng).
+![Dashbordet i PROGNOS med produktliste, prognosegraf med P10–P90-spenn, scenariotabell og backtest](docs/bilder/dashbord.png)
 
-Repoet inneholder gruppens applikasjon PROGNOS (salgsprognoser for småbedrifter) og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
+PROGNOS lager månedlige salgsprognoser for småbedrifter. Brukeren laster opp salgshistorikk som CSV. Appen gir en prognose for seks måneder per produkt, med P10, P50 og P90 og tre scenarioer. En backtest viser om prognosen slår en enkel baseline (sesongnaiv). Alt kjører lokalt: **appen trenger ingen API-nøkler, ingen `.env`-fil og ingen betalte tjenester.**
 
-## Medlemmer
+Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026 (15 studiepoeng). Gruppe G96. Repoet inneholder appen og dokumentasjonen av hvordan den ble utviklet, testet og kvalitetssikret med KI.
 
-- Mathias Ellingsen
+Medlem: Mathias Ellingsen. Gruppen har bare ett aktivt medlem, så arbeidet er ikke organisert med branches og pull requests. Se [Arbeidsmåte](#arbeidsmåte-uten-branches-og-pull-requests).
+
+## Les dette først
+
+| Hva | Hvor |
+|-----|------|
+| Product brief (utgangspunktet) | [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) |
+| Faglærerens tilbakemelding på briefen | [tilbakemelding-product-brief.md](tilbakemelding-product-brief.md) |
+| PRD med omfang og akseptkriterier F1–F14 | [prd.md](_bmad-output/planning-artifacts/prds/prd-G96-ellingsen-2026-11-14/prd.md) |
+| Bindende arkitektur (AD-1–AD-15) | [ARCHITECTURE-SPINE.md](_bmad-output/planning-artifacts/architecture/architecture-G96-ellingsen-2026-11-17/ARCHITECTURE-SPINE.md) |
+| Beslutningslogg (gjelder først ved konflikt) | [research-plan.md](docs/research/research-plan.md) |
+| KI-logg, én innførsel per ferdig story og retro | [ki-logg.md](docs/ki-logg.md) |
+| Sporbarhet fra krav til test | [tabellen under](#sporbarhet-krav-til-test) |
+| Retroene | [se lista under](#slik-ble-ki-brukt-og-kvalitetssikret) |
+| Mathias' egen gjennomgang av koden | [walkthrough-notater.md](docs/walkthrough-notater.md) |
+
+## Hva som er med i v1
+
+v1 har seks deler: CSV-import med validering og lokal lagring i SQLite, prognose med ETS mot sesongnaiv baseline (P10/P50/P90), tre scenarioer med scenariototal, backtest med WAPE og intervalldekning, et dashbord på én side og et syntetisk datasett med fast seed og fasit.
+
+Utenfor v1: beslutningspunktet produksjon mot lager med sikkerhetslager, forklaring i klartekst, flere modeller, overstyring og godkjenning, MRP-eksport, innlogging og brukerkontoer, flere samtidige brukere, eksport fra dashbordet og datasett større enn 200 produkter × 36 måneder. Se [PRD-en, avsnitt 6 og 7](_bmad-output/planning-artifacts/prds/prd-G96-ellingsen-2026-11-14/prd.md) for begrunnelsen.
+
+## Mappestruktur
+
+| Mappe eller fil | Innhold |
+|-----------------|---------|
+| `backend/` | FastAPI, statsforecast og SQLite (uv, Python 3.12). Kildekode i `src/prognos/`, pytest-tester i `tests/` |
+| `frontend/` | Next.js-dashbordet. Komponenter i `components/`, Playwright-tester i `e2e/`, Vitest-tester i `tests/` |
+| `testdata/` | Generator for det syntetiske datasettet, med de genererte filene og fasiten (`fasit.json`) |
+| `docs/` | KI-logg, beslutningslogg og research, gjennomgangsnotater og skjermbildet i README |
+| `_bmad-output/planning-artifacts/` | PRD, arkitektur, UX (DESIGN.md og EXPERIENCE.md), epics og endringsforslag |
+| `_bmad-output/implementation-artifacts/` | `sprint-status.yaml`, én spec per story, epic-kontekster, retroer og `deferred-work.md` |
+| `.logs/mathias-ellingsen/` | Sesjonslogger fra hver arbeidsøkt og `issues.md` med åpne punkter |
+| `.claude/skills/` | BMAD-skillene og `sesjonslogg`-skillen som Claude Code brukte |
+| `_bmad/` | Oppsettet til BMAD-metoden (installasjonen) |
+| `spikes/` | `backtest_spike.py`, et engangsforsøk fra 14. november som viste at backtest-oppsettet holdt før arkitekturen ble låst. Den kjøres ikke av testene |
+| `.docs/` | Arkitekturutkastet og teknologinotatet fra oppstarten, lagt der av eller etter faglærerens oppsett og beholdt. Utkastet er erstattet av arkitekturspinen |
+| `PRODUCT_BRIEF.md`, `tilbakemelding-product-brief.md` | Briefen og faglærerens tilbakemelding. Lagt i roten av oppsettet til faget og beholdt der |
+| `AGENTS.md`, `CLAUDE.md` | Regler og prosjektkontekst for KI-agenten |
+
+## Arbeidsmåte uten branches og pull requests
+
+Mathias jobbet alene, så arbeidet ble ikke delt opp i branches og pull requests. Alt ligger på `main`, med små commits som er fordelt over hele perioden. Grenen `revider-product-brief` er beholdt fra revisjonen av briefen etter faglærerens tilbakemelding, og er slått sammen i `main`. I stedet for pull requests og GitHub-issues er arbeidet organisert slik:
+
+- **Issues:** [`issues.md`](.logs/mathias-ellingsen/issues.md) er listen over åpne og løste punkter. Hvert punkt peker til sesjonsloggen det kom fra.
+- **Plan og status:** [`sprint-status.yaml`](_bmad-output/implementation-artifacts/sprint-status.yaml) viser status for hver epic, story og retro.
+- **Spec per story:** `spec-*.md` i [`implementation-artifacts/`](_bmad-output/implementation-artifacts/) har akseptkriterier, plan og låst tekst. Rett etter koden er skrevet, gjennomgår uavhengige subagenter den (kodegjennomgangen som en pull request ellers ville gitt).
+- **Retroer:** én per epic, med funn, regler og tiltak som senere stories følger.
+- **Utsatte funn:** [`deferred-work.md`](_bmad-output/implementation-artifacts/deferred-work.md).
 
 ## Kjøre PROGNOS lokalt
 
@@ -102,7 +150,7 @@ KI (Claude Code, med BMAD-skillene i `.claude/skills/`) skrev det meste av koden
 
 - [KI-loggen](docs/ki-logg.md): én innførsel per ferdig story og etter hver retro.
 - [Beslutningsloggen](docs/research/research-plan.md): valg og begrunnelser. Den gjelder først ved konflikt.
-- Retroene: [epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-18.md), [epic 2](_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md), [epic 3](_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md), [epic 4](_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md), [epic 5](_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md).
+- Retroene: [epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-18.md), [epic 2](_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md), [epic 3](_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md), [epic 4](_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md), [epic 5](_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md) og [epic 6](_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md).
 - Planleggingen: [PRD](_bmad-output/planning-artifacts/prds/prd-G96-ellingsen-2026-11-14/prd.md), [arkitekturspinen](_bmad-output/planning-artifacts/architecture/architecture-G96-ellingsen-2026-11-17/ARCHITECTURE-SPINE.md), [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-G96-ellingsen-2026-11-14/DESIGN.md), [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-G96-ellingsen-2026-11-14/EXPERIENCE.md) og [epics.md](_bmad-output/planning-artifacts/epics.md).
 - Testene: [backend/tests/](backend/tests/) (pytest) og [frontend/e2e/](frontend/e2e/) (Playwright). Vitest-testene ligger ved siden av koden i [frontend/](frontend/).
 
