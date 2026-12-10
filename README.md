@@ -2,9 +2,9 @@
 
 ![Dashbordet i PROGNOS med produktliste, prognosegraf med P10–P90-spenn, scenariotabell og backtest](docs/bilder/dashbord.png)
 
-PROGNOS lager månedlige salgsprognoser for småbedrifter. Brukeren laster opp salgshistorikk som CSV. Appen gir en prognose for seks måneder per produkt, med P10, P50 og P90 og tre scenarioer. En backtest viser om prognosen slår en enkel baseline (sesongnaiv). Alt kjører lokalt: **appen trenger ingen API-nøkler, ingen `.env`-fil og ingen betalte tjenester.**
+PROGNOS lager månedlige salgsprognoser for etterspørselsplanleggere i små og mellomstore produksjonsbedrifter. Brukeren laster opp salgshistorikk som CSV. Appen gir en prognose for seks måneder per produkt, med P10, P50 og P90 og tre scenarioer. En backtest viser om prognosen slår en enkel baseline (sesongnaiv). Alt kjører lokalt: **appen trenger ingen API-nøkler, ingen `.env`-fil og ingen betalte tjenester.**
 
-Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026 (15 studiepoeng). Gruppe G96. Repoet inneholder appen og dokumentasjonen av hvordan den ble utviklet, testet og kvalitetssikret med KI.
+Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026. Gruppe G96. Repoet inneholder appen og dokumentasjonen av hvordan den ble utviklet, testet og kvalitetssikret med KI.
 
 Medlem: Mathias Ellingsen. Gruppen har bare ett aktivt medlem, så arbeidet er ikke organisert med branches og pull requests. Se [Arbeidsmåte](#arbeidsmåte-uten-branches-og-pull-requests).
 
@@ -21,6 +21,8 @@ Medlem: Mathias Ellingsen. Gruppen har bare ett aktivt medlem, så arbeidet er i
 | Sporbarhet fra krav til test | [tabellen under](#sporbarhet-krav-til-test) |
 | Retroene | [se lista under](#slik-ble-ki-brukt-og-kvalitetssikret) |
 | Mathias' egen gjennomgang av koden | [walkthrough-notater.md](docs/walkthrough-notater.md) |
+| Prompts og KI-økter (sesjonslogger) | [.logs/mathias-ellingsen/](.logs/mathias-ellingsen/) |
+| UX-spesifikasjon og mockups | [ux-G96-ellingsen-2026-11-14/](_bmad-output/planning-artifacts/ux-designs/ux-G96-ellingsen-2026-11-14/) (DESIGN.md, EXPERIENCE.md og `mockups/`) |
 
 ## Hva som er med i v1
 
@@ -169,6 +171,7 @@ KI (Claude Code, med BMAD-skillene i `.claude/skills/`) skrev det meste av koden
 
 **Dokumentasjon**
 
+- [Sesjonsloggene](.logs/mathias-ellingsen/): én logg per arbeidsøkt med oppgave, plan, resultat og åpne punkter. De viser promptene og øktene med KI.
 - [KI-loggen](docs/ki-logg.md): én innførsel per ferdig story og etter hver retro.
 - [Beslutningsloggen](docs/research/research-plan.md): valg og begrunnelser. Den gjelder først ved konflikt.
 - Retroene: [epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-18.md), [epic 2](_bmad-output/implementation-artifacts/epic-2-retro-2026-12-02.md), [epic 3](_bmad-output/implementation-artifacts/epic-3-retro-2026-12-05.md), [epic 4](_bmad-output/implementation-artifacts/epic-4-retro-2026-12-05.md), [epic 5](_bmad-output/implementation-artifacts/epic-5-retro-2026-12-08.md) og [epic 6](_bmad-output/implementation-artifacts/epic-6-retro-2026-12-10.md).
