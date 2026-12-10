@@ -8,6 +8,7 @@ Gruppeprosjekt i IBE160. PROGNOS lager salgsprognoser for småbedrifter og kjør
 ## Policy
 
 - Skriv norsk i alt: commit-meldinger, dokumenter, brukertekster og identifikatorer. I identifikatorer skrives æ, ø og å som `ae`, `oe` og `aa` (`maaned`, `historikknivaa`).
+- Skriv bokmål med en-endelse der den finnes, ikke a-endelse, i all norsk tekst: filen (ikke fila), listen (ikke lista), mappen (ikke mappa), økten (ikke økta), linjen (ikke linja), siden (ikke sida), gruppen (ikke gruppa), databasefilen, rotmappen. Gamle innførsler i `docs/ki-logg.md`, sesjonsloggene, beslutningsloggen og planleggingsdokumentene rettes ikke etter regelen (se regelen om at tidligere innførsler ikke skrives om).
 - Commit bare når brukeren ber om det. Unntaket er `sesjonslogg`-skillen, som committer loggfila lokalt. Push gjør du selv.
 - Når en oppgave eller økt avsluttes, og før sluttoppsummeringen: bruk `sesjonslogg`-skillen. Dokumenter Oppgave + Plan + Resultat + åpne punkter i `.logs/<bruker>/`, og før åpne punkter i `.logs/<bruker>/issues.md`.
 - Når en story settes til `done`, og etter en retro: legg til en ny innførsel i `docs/ki-logg.md`.

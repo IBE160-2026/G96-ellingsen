@@ -19,7 +19,7 @@ Medlem: Mathias Ellingsen. Gruppen har bare ett aktivt medlem, så arbeidet er i
 | Beslutningslogg (gjelder først ved konflikt) | [research-plan.md](docs/research/research-plan.md) |
 | KI-logg, én innførsel per ferdig story og retro | [ki-logg.md](docs/ki-logg.md) |
 | Sporbarhet fra krav til test | [tabellen under](#sporbarhet-krav-til-test) |
-| Retroene | [se lista under](#slik-ble-ki-brukt-og-kvalitetssikret) |
+| Retroene | [se listen under](#slik-ble-ki-brukt-og-kvalitetssikret) |
 | Mathias' egen gjennomgang av koden | [walkthrough-notater.md](docs/walkthrough-notater.md) |
 | Prompts og KI-økter (sesjonslogger) | [.logs/mathias-ellingsen/](.logs/mathias-ellingsen/) |
 | UX-spesifikasjon og mockups | [ux-G96-ellingsen-2026-11-14/](_bmad-output/planning-artifacts/ux-designs/ux-G96-ellingsen-2026-11-14/) (DESIGN.md, EXPERIENCE.md og `mockups/`) |
@@ -75,14 +75,14 @@ uv installeres etter oppskriften på <https://docs.astral.sh/uv/getting-started/
 
 ### Terminal på Windows
 
-Bruk **PowerShell**, som er standardterminalen i VS Code. `npm test` (Vitest) feiler med «Cannot read properties of undefined (reading 'config')» når arbeidsmappa har liten stasjonsbokstav (`c:\…`). Feilen ligger i Vitest/Vite. PowerShell skriver stasjonsbokstaven om til `C:` og er ikke rammet. Testede rundganger i andre terminaler:
+Bruk **PowerShell**, som er standardterminalen i VS Code. `npm test` (Vitest) feiler med «Cannot read properties of undefined (reading 'config')» når arbeidsmappen har liten stasjonsbokstav (`c:\…`). Feilen ligger i Vitest/Vite. PowerShell skriver stasjonsbokstaven om til `C:` og er ikke rammet. Testede rundganger i andre terminaler:
 
-- **cmd:** gå til mappa med stor bokstav, `cd /d C:\…\frontend`.
+- **cmd:** gå til mappen med stor bokstav, `cd /d C:\…\frontend`.
 - **Git Bash:** `cd /c/…/frontend` kan feile, avhengig av hvordan terminalen startes. Bruk stor bokstav i stien, `cd /C/…/frontend`.
 
 ### Installasjon
 
-Fra rotmappa i repoet:
+Fra rotmappen i repoet:
 
 ```
 cd backend
@@ -110,7 +110,7 @@ Frontend, fra `frontend/`:
 npm run dev
 ```
 
-Åpne <http://127.0.0.1:3000>. Frontend lytter bare på 127.0.0.1, som backend, så andre maskiner på nettverket når den ikke. Databasefila `backend/data/prognos.db` opprettes automatisk ved første oppstart. Det syntetiske datasettet `testdata/syntetisk.csv` lastes inn automatisk når databasen er tom, så appen har data å vise med en gang. Helsesjekken svarer `{"status":"ok"}` på <http://127.0.0.1:3000/api/health> (gjennom frontend) og på <http://127.0.0.1:8000/api/health> (direkte).
+Åpne <http://127.0.0.1:3000>. Frontend lytter bare på 127.0.0.1, som backend, så andre maskiner på nettverket når den ikke. Databasefilen `backend/data/prognos.db` opprettes automatisk ved første oppstart. Det syntetiske datasettet `testdata/syntetisk.csv` lastes inn automatisk når databasen er tom, så appen har data å vise med en gang. Helsesjekken svarer `{"status":"ok"}` på <http://127.0.0.1:3000/api/health> (gjennom frontend) og på <http://127.0.0.1:8000/api/health> (direkte).
 
 ### Tester
 
@@ -120,9 +120,9 @@ Backend-tester, fra `backend/`:
 uv run pytest
 ```
 
-Kjør kommandoen fra `backend/`, ikke fra rotmappa. Der finnes ingen `pyproject.toml`, så `uv run pytest` stopper med «Failed to spawn: pytest» og «program not found». Er backend-miljøet aktivert, starter pytest, men uten innstillingene i `backend/pyproject.toml`, og mange av testene feiler.
+Kjør kommandoen fra `backend/`, ikke fra rotmappen. Der finnes ingen `pyproject.toml`, så `uv run pytest` stopper med «Failed to spawn: pytest» og «program not found». Er backend-miljøet aktivert, starter pytest, men uten innstillingene i `backend/pyproject.toml`, og mange av testene feiler.
 
-Den trege testen for svartid (NFR-7) kjøres ikke av `uv run pytest`. Den lager 200 produkter × 36 måneder i en midlertidig mappe og laster fila opp to ganger gjennom API-et. Første opplasting er oppvarming. Andre opplasting skal være ferdig innen 60 s. Kjør den fra `backend/`, med `-s` for å se tidene:
+Den trege testen for svartid (NFR-7) kjøres ikke av `uv run pytest`. Den lager 200 produkter × 36 måneder i en midlertidig mappe og laster filen opp to ganger gjennom API-et. Første opplasting er oppvarming. Andre opplasting skal være ferdig innen 60 s. Kjør den fra `backend/`, med `-s` for å se tidene:
 
 ```
 uv run pytest --treg -m treg -s
