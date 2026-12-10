@@ -23,7 +23,7 @@ def _miljoe() -> dict[str, str]:
     }
 
 
-GAMMELT_SKJEMA = "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+GAMMELT_SKJEMA = "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
 
 
 def _lag_gammel_db(db_sti: Path) -> None:

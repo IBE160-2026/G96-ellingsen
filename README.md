@@ -148,10 +148,10 @@ Siste kjøring av alle suitene, 2026-12-10, i PowerShell på maskinen over:
 
 | Suite | Resultat |
 |-------|----------|
-| pytest (`uv run pytest`) | 477 bestått, 1 hoppet over, 175 s |
+| pytest (`uv run pytest`) | 477 bestått, 1 hoppet over, 162 s |
 | `uv run ruff check .` | Ingen funn |
-| Vitest (`npm test`) | 212 bestått i 9 filer, 13 s |
-| Playwright (`npx playwright test`) | 122 bestått, 2,6 min |
+| Vitest (`npm test`) | 212 bestått i 9 filer, 11 s |
+| Playwright (`npx playwright test`) | 122 bestått, 2,5 min |
 
 Den ene hoppede pytest-testen er den trege svartidstesten (NFR-7), som bare kjøres med `--treg`.
 

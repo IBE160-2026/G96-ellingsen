@@ -17,12 +17,12 @@ STANDARD_PORT: int = 8000
 SKJEMAVERSJON: int = 4
 
 GAMMELT_SKJEMA_MELDING: str = (
-    "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+    "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
 )
 
 SEED_MANGLER_MELDING: str = (
     "Fant ikke det syntetiske datasettet (testdata/syntetisk.csv). "
-    "Hent fila fra Git på nytt, og start backend igjen."
+    "Hent filen fra Git på nytt, og start backend igjen."
 )
 # `{feil}` er den første feilmeldingen i rapporten.
 SEED_FEILET_MELDING: str = "Det syntetiske datasettet kunne ikke lastes inn: {feil}"

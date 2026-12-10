@@ -20,7 +20,7 @@ TOM_FIL = [
     ("mangler_kolonne", "Mangler påkrevd kolonne: produkt_id", ()),
     ("mangler_kolonne", "Mangler påkrevd kolonne: maaned", ()),
     ("mangler_kolonne", "Mangler påkrevd kolonne: antall", ()),
-    ("ingen_datarader", "Fila har ingen datarader", ()),
+    ("ingen_datarader", "Filen har ingen datarader", ()),
 ]
 
 
@@ -95,7 +95,7 @@ def test_overskrift_med_mellomrom_rundt_alle_celler() -> None:
 
 def test_overskrift_som_siste_linje_uten_linjeskift() -> None:
     assert _feil(_kodet("produkt_id;maaned;antall")) == [
-        ("ingen_datarader", "Fila har ingen datarader", ()),
+        ("ingen_datarader", "Filen har ingen datarader", ()),
     ]
 
 
@@ -113,7 +113,7 @@ def test_str_av_unntaket_er_meldingene_skilt_med_semikolon() -> None:
     with pytest.raises(FilAvvist) as e:
         les_csv(_kodet("produkt_id;Antall\n"))
     assert str(e.value) == (
-        "Mangler påkrevd kolonne: maaned; Mangler påkrevd kolonne: antall; Fila har ingen datarader"
+        "Mangler påkrevd kolonne: maaned; Mangler påkrevd kolonne: antall; Filen har ingen datarader"
     )
 
 
@@ -137,7 +137,7 @@ def test_cp1252_gir_tegnkoding() -> None:
     assert _feil(innhold) == [
         (
             "tegnkoding",
-            "Fila er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen.",
+            "Filen er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen.",
             (),
         )
     ]
@@ -167,7 +167,7 @@ def test_manglende_kolonne() -> None:
 
 def test_bare_overskrift_og_tomme_linjer() -> None:
     assert _feil(_kodet("\nprodukt_id;maaned;antall\n\n;;\n\n")) == [
-        ("ingen_datarader", "Fila har ingen datarader", ()),
+        ("ingen_datarader", "Filen har ingen datarader", ()),
     ]
 
 
@@ -175,7 +175,7 @@ def test_manglende_kolonne_og_ingen_data() -> None:
     assert _feil(_kodet("produkt_id;Antall\n")) == [
         ("mangler_kolonne", "Mangler påkrevd kolonne: maaned", ()),
         ("mangler_kolonne", "Mangler påkrevd kolonne: antall", ()),
-        ("ingen_datarader", "Fila har ingen datarader", ()),
+        ("ingen_datarader", "Filen har ingen datarader", ()),
     ]
 
 

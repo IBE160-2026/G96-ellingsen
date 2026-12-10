@@ -78,7 +78,7 @@ async def test_vakten_stopper_ved_to_versjonsrader(db_sti: Path) -> None:
 
 def test_meldingen_er_den_faste_teksten() -> None:
     assert GAMMELT_SKJEMA_MELDING == (
-        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+        "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
     )
 
 
@@ -95,7 +95,7 @@ async def test_databasefil_fra_story_4_3_med_versjon_3_stopper(db_sti: Path) -> 
     with pytest.raises(GammeltSkjemaFeil) as feil:
         await _start(db_sti)
     assert str(feil.value) == (
-        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+        "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
     )
     assert _versjoner(db_sti) == [3]
 
@@ -105,7 +105,7 @@ async def test_databasefil_fra_story_3_4_med_versjon_2_stopper(db_sti: Path) -> 
     with pytest.raises(GammeltSkjemaFeil) as feil:
         await _start(db_sti)
     assert str(feil.value) == (
-        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+        "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
     )
     assert _versjoner(db_sti) == [2]
 
@@ -115,7 +115,7 @@ async def test_databasefil_fra_story_1_1_med_versjon_1_stopper(db_sti: Path) -> 
     with pytest.raises(GammeltSkjemaFeil) as feil:
         await _start(db_sti)
     assert str(feil.value) == (
-        "Databasefila har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
+        "Databasefilen har gammelt skjema. Slett backend/data/prognos.db og start på nytt."
     )
     assert _versjoner(db_sti) == [1]
 

@@ -218,7 +218,7 @@ async def test_avvist_tegnkoding_gir_422_og_ingen_rader(
             "feil": [
                 {
                     "kode": "tegnkoding",
-                    "melding": "Fila er ikke lagret som UTF-8. Lagre den som «CSV UTF-8»"
+                    "melding": "Filen er ikke lagret som UTF-8. Lagre den som «CSV UTF-8»"
                     " i Excel og prøv igjen.",
                     "rader": [],
                 }

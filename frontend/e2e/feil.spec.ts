@@ -9,7 +9,7 @@ const KJORING_FEILET = "Prognosen kunne ikke kjøres. Ingenting er lagret.";
 const TIDSAVBRUDD = "Kjøringen tok mer enn to minutter og ble stoppet.";
 const INGEN_KONTAKT =
   "Får ikke kontakt med PROGNOS-tjenesten. Sjekk at den kjører, og last siden på nytt.";
-const AVVIST = "Fila ble avvist. Ingenting er lagret.";
+const AVVIST = "Filen ble avvist. Ingenting er lagret.";
 const DETALJ = /\/api\/datasets\/\d+$/;
 
 /** Teksten som regex, med alle metategn escapet. */

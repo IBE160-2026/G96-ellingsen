@@ -46,7 +46,7 @@ UVENTET_MELDING = "Det oppstod en uventet feil i PROGNOS. Feilen er logget."
 OPPTATT_MELDING = "En opplasting pågår fortsatt. Vent til den er ferdig, og prøv igjen."
 TIDSAVBRUDD_MELDING = "Kjøringen tok for lang tid og ble stoppet. Ingenting er lagret."
 FIL_FOR_STOR_MELDING = (
-    "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."
+    "Filen er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen."
 )
 
 

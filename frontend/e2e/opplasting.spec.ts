@@ -5,9 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 // fra EXPERIENCE.md og backendens meldingsmaler, ikke lest fra koden.
 
 const KJORING_PAAGAAR = "Kjører validering og prognose – dette kan ta opptil ett minutt";
-const AVVIST = "Fila ble avvist. Ingenting er lagret.";
+const AVVIST = "Filen ble avvist. Ingenting er lagret.";
 const FIL_FOR_STOR =
-  "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen.";
+  "Filen er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen.";
 const TIDSPUNKT = /^\d{2}\.\d{2}\.\d{4} kl\. \d{2}\.\d{2}$/;
 
 /** Teksten som regex, med alle metategn escapet. */
@@ -171,7 +171,7 @@ test("en fil med mange feil gir scrollende feilliste som region", async ({ page 
   await lastOpp(page, unikt("mange"), rader.join("\n"));
 
   await expect(rapportOverskrift(page)).toHaveText(`${AVVIST} · 40 feil`);
-  const region = page.getByRole("region", { name: "Feil i fila" });
+  const region = page.getByRole("region", { name: "Feil i filen" });
   await expect(region).toBeVisible();
   await expect(region).toHaveAttribute("tabindex", "0");
   await expect(region.locator("li")).toHaveCount(40);

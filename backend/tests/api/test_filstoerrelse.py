@@ -26,7 +26,7 @@ FOR_STOR = {
         "feil": [
             {
                 "kode": "fil_for_stor",
-                "melding": "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke"
+                "melding": "Filen er større enn 10 MB. Fjern kolonner eller rader du ikke"
                 " trenger, og prøv igjen.",
                 "rader": [],
             }

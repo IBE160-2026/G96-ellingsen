@@ -221,7 +221,7 @@ def test_filfeil_uten_rader_er_uendret() -> None:
         ("mangler_kolonne", "Mangler påkrevd kolonne: produkt_id", ()),
         ("mangler_kolonne", "Mangler påkrevd kolonne: maaned", ()),
         ("mangler_kolonne", "Mangler påkrevd kolonne: antall", ()),
-        ("ingen_datarader", "Fila har ingen datarader", ()),
+        ("ingen_datarader", "Filen har ingen datarader", ()),
     ]
 
 
@@ -229,7 +229,7 @@ def test_tegnkoding_stopper_lesingen() -> None:
     assert _feil("produkt_id;maaned;antall\nKjøttboller;2025-01;-1\n".encode("cp1252")) == [
         (
             "tegnkoding",
-            "Fila er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen.",
+            "Filen er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen.",
             (),
         ),
     ]

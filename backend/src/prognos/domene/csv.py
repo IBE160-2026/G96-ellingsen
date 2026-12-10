@@ -13,12 +13,12 @@ from prognos.domene.typer import Feil, LestFil, LestRad, Skilletegn
 
 PAAKREVDE_KOLONNER: tuple[str, str, str] = ("produkt_id", "maaned", "antall")
 
-TEGNKODING_MELDING = "Fila er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen."
+TEGNKODING_MELDING = "Filen er ikke lagret som UTF-8. Lagre den som «CSV UTF-8» i Excel og prøv igjen."
 SKILLETEGN_MELDING = (
     "Fant ikke kolonnene produkt_id, maaned og antall med komma eller semikolon som skilletegn"
 )
 MANGLER_KOLONNE_MELDING = "Mangler påkrevd kolonne: {kolonne}"
-INGEN_DATARADER_MELDING = "Fila har ingen datarader"
+INGEN_DATARADER_MELDING = "Filen har ingen datarader"
 
 
 def _er_tom(rad: list[str]) -> bool:

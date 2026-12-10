@@ -14,7 +14,7 @@ from prognos.main import lag_app
 def tolk_argumenter(argv: Sequence[str] | None = None) -> argparse.Namespace:
     tolker = argparse.ArgumentParser(prog="prognos", description="Start PROGNOS-backend.")
     tolker.add_argument(
-        "--db", type=Path, default=STANDARD_DB_STI, help="Sti til SQLite-fila."
+        "--db", type=Path, default=STANDARD_DB_STI, help="Sti til SQLite-filen."
     )
     tolker.add_argument("--port", type=int, default=STANDARD_PORT, help="Port å lytte på.")
     return tolker.parse_args(argv)

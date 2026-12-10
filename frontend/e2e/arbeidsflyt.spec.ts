@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 // meldingsmaler, og tallene sammenlignes med API-et, ikke med koden.
 
 const ETS_TAPER_CSV = resolve(import.meta.dirname, "../../backend/tests/data/ets_taper.csv");
-const AVVIST = "Fila ble avvist. Ingenting er lagret.";
+const AVVIST = "Filen ble avvist. Ingenting er lagret.";
 const KJORING_PAAGAAR = "Kjører validering og prognose – dette kan ta opptil ett minutt";
 
 /** Teksten som regex, med alle metategn escapet. */

@@ -11,7 +11,7 @@ export const ORDMERKE = "PROGNOS";
 export const DATASETT_ETIKETT = "Datasett";
 export const LAST_OPP_CSV = "Last opp CSV";
 /** `aria-label` på feillisten når den scroller. */
-export const FEIL_I_FILA = "Feil i fila";
+export const FEIL_I_FILA = "Feil i filen";
 export const DASHBORD_OVERSKRIFT = "PROGNOS – dashbord";
 /** Skjult tekst bak «–» for udefinert WAPE. */
 export const UDEFINERT = "udefinert";
@@ -78,7 +78,7 @@ export function wapeOversikt(x: string, y: string, n: number, m: number): string
 
 // --- Øvrige faste tekster ------------------------------------------------------
 
-export const AVVIST_OVERSKRIFT = "Fila ble avvist. Ingenting er lagret.";
+export const AVVIST_OVERSKRIFT = "Filen ble avvist. Ingenting er lagret.";
 export function antallFeil(n: number): string {
   return `${formaterAntall(n)} feil`;
 }
@@ -88,7 +88,7 @@ export function antallFeil(n: number): string {
  * (beslutningsloggen 2026-12-03), som ellers kommer i rapporten ved 413.
  */
 export const FIL_FOR_STOR =
-  "Fila er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen.";
+  "Filen er større enn 10 MB. Fjern kolonner eller rader du ikke trenger, og prøv igjen.";
 export const KJORING_FEILET_OVERSKRIFT = "Prognosen kunne ikke kjøres. Ingenting er lagret.";
 export const TIDSAVBRUDD = "Kjøringen tok mer enn to minutter og ble stoppet.";
 export const INGEN_KONTAKT =

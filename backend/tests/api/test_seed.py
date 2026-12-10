@@ -101,7 +101,7 @@ async def test_ac_manglende_seedfil_stopper_oppstarten(db_sti: Path, tmp_path: P
         await _start(lag_app(db_sti, seed_sti=tmp_path / "finnes_ikke.csv"))
     assert str(feil.value) == (
         "Fant ikke det syntetiske datasettet (testdata/syntetisk.csv). "
-        "Hent fila fra Git på nytt, og start backend igjen."
+        "Hent filen fra Git på nytt, og start backend igjen."
     )
     assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
@@ -113,7 +113,7 @@ async def test_seedsti_som_er_en_mappe_stopper_oppstarten(
         await _start(lag_app(db_sti, seed_sti=tmp_path))
     assert str(feil.value) == (
         "Fant ikke det syntetiske datasettet (testdata/syntetisk.csv). "
-        "Hent fila fra Git på nytt, og start backend igjen."
+        "Hent filen fra Git på nytt, og start backend igjen."
     )
     assert _antall_rader(db_sti) == {"datasett": 0, "salg": 0, "produkt": 0, "prognose": 0}
 
